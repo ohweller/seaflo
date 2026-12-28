@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Skyjo coach</title>
+<meta name="claude:search" content="A playable card game trainer for a house-rule version of Skyjo, the number card game where the lowest score wins. You play full games against computer opponents or drill single decisions, and a coach stops costly moves, shows the better one and explains why. A tips page teaches the strategy with worked examples to try. Purple table with coloured number cards, built for phones. Also known as a Skyjo practice app or simulator.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+/*FONTS*/
+:root{color-scheme:dark;--bg:#2d1b57;--felt:#3b2570;--panel:#4a3187;--line:#6d53b3;--ink:#fff;--soft:#d9cdf7;--sun:#ffd84d;--sunink:#2b1c00;--good:#7ff0c0;--bad:#ffb09c;--back:#8d74d1}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.45 Nunito,system-ui,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+h1,h2,h3,.n{font-family:Fredoka,Nunito,system-ui,sans-serif;font-weight:600;line-height:1.1;margin:0}
+p{margin:0}
+main{max-width:560px;margin:0 auto;padding:10px 14px 28px;display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+button,select{font:700 16px/1.2 Nunito,system-ui,sans-serif;color:var(--ink);background:var(--panel);border:0;border-radius:12px;min-height:44px;padding:8px 14px;cursor:pointer;touch-action:manipulation}
+button.main{background:var(--sun);color:var(--sunink)}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+a{color:var(--sun)}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<style>
+header{display:flex;align-items:center;gap:6px}
+header h1{font-size:22px;flex:1}
+header button{padding:8px 12px}
+@media(max-width:560px){header h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}header button{flex:1;padding:8px 4px}}
+header button[aria-current=true]{background:var(--sun);color:var(--sunink)}
+</style>
+<header>
+  <h1>Skyjo coach</h1>
+  <button id="tabPlay">Play</button><button id="tabPractice">Practice</button><button id="tabTips">Tips</button><button id="tabHelp">Rules</button>
+</header>
+
+<style>
+#kinds{display:flex;gap:8px;overflow-x:auto;margin-inline:-14px;padding-inline:14px;scrollbar-width:none}
+#kinds button{flex:none;border-radius:22px}
+#kinds button[aria-pressed=true]{background:#fff;color:#2d1b57}
+#score{display:flex;justify-content:space-between;gap:10px;font-size:15px;color:var(--soft)}#score b{color:#fff;font-size:17px}
+#foes{display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
+#foes.one{grid-template-columns:minmax(0,1fr)}#foes.one .foe{max-width:240px;width:100%;margin-inline:auto}
+.foe{background:var(--felt);border-radius:14px;padding:7px 8px 8px;outline:3px solid transparent}
+.foe.on{outline-color:var(--sun)}
+.foe p{display:flex;justify-content:space-between;gap:6px;font-size:14px;margin-bottom:5px;white-space:nowrap}.foe p span{color:var(--soft)}
+.mini{display:grid;grid-template:repeat(4,19px)/repeat(6,minmax(0,1fr));grid-auto-flow:column;gap:2px}
+.mini i{border-radius:4px;font:600 13px/19px Fredoka,Nunito,sans-serif;text-align:center;background:var(--back)}
+.mini i.e{background:none}
+</style>
+<section id="kinds" aria-label="What to practise" hidden></section>
+<div id="score"></div>
+<section id="foes" aria-label="Opponents"></section>
+
+<style>
+#prompt{min-height:66px;scroll-margin:12px}#prompt h2{font-size:21px;margin-bottom:3px}#say{scroll-margin:10px}
+#table{display:flex;justify-content:center;gap:10px;align-items:center}
+.pile{display:grid;justify-items:center;gap:7px;background:none;padding:4px 6px;font-size:14px;color:var(--soft);min-width:84px}
+.pile .c{width:56px;height:62px;font-size:26px}
+.c{display:grid;place-items:center;border-radius:10px;font:600 24px/1 Fredoka,Nunito,sans-serif;background:var(--back);box-shadow:0 3px 0 rgba(0,0,0,.28)}
+.c.none{background:none;box-shadow:inset 0 0 0 2px var(--line)}
+.c.dots{background:radial-gradient(circle,#b8a4ee 0 2px,transparent 2.5px) 0 0/12px 12px var(--back)}
+.pile.can .c{outline:3px solid var(--sun);outline-offset:2px}
+.pile.best .c{outline:4px solid var(--good);outline-offset:2px}
+#mine{background:var(--felt);border-radius:18px;padding:10px;outline:3px solid transparent}
+#mine.on{outline-color:var(--sun)}
+#mine>p{display:flex;justify-content:space-between;font-size:15px;margin-bottom:6px}#mine>p span{color:var(--soft)}
+.axes{display:grid;grid-template-columns:14px minmax(0,1fr);margin-left:-4px}.axes i{font:700 13px/1 Nunito,sans-serif;color:var(--soft);display:grid;place-items:center}.cols{grid-column:2;display:grid;grid-template-columns:repeat(6,1fr);height:16px}.rows{display:grid;grid-template-rows:repeat(4,1fr)}
+#board{position:relative;width:100%;aspect-ratio:6/4.25}
+#board button{position:absolute;left:0;top:0;width:calc(100%/6);height:25%;padding:3px;background:none;border-radius:12px;transition:transform .45s cubic-bezier(.4,.1,.2,1),opacity .25s;min-height:0}
+#board .c{width:100%;height:100%;font-size:clamp(22px,7vw,32px);animation:in .25s}
+@keyframes in{from{transform:scale(.7)}}
+#board .pick .c{outline:3px dashed var(--bad);outline-offset:-1px}
+#board .best .c{outline:4px solid var(--good);outline-offset:-1px}
+#board .ab .c{outline:4px solid var(--sun);outline-offset:-1px}
+#board button:disabled{opacity:1}
+</style>
+<section id="prompt" aria-live="polite"></section>
+<section id="table" aria-label="Deck and discard pile"></section>
+<section id="mine" aria-label="Your cards"><p><b>You</b><span id="mySum"></span></p><div class="axes"><div class="cols" aria-hidden="true"><i>A</i><i>B</i><i>C</i><i>D</i><i>E</i><i>F</i></div><div class="rows" aria-hidden="true"><i>1</i><i>2</i><i>3</i><i>4</i></div><div id="board"></div></div></section>
+
+<style>
+#say{background:var(--panel);border-radius:18px;padding:14px;display:grid;gap:10px;align-content:start}
+#say h2{font-size:20px}#say.good h2{color:var(--good)}#say.bad h2{color:var(--bad)}
+#say ul{margin:0;padding:0;list-style:none;display:grid;gap:6px}
+#say li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;background:var(--felt);border-radius:10px;padding:8px 10px}
+#say li b{min-width:74px}
+#say table{width:100%;border-collapse:collapse}#say td,#say th{padding:5px 4px;text-align:right;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}#say td:first-child,#say th:first-child{text-align:left}#say thead th{border:0;font-weight:700;color:var(--soft);font-size:14px}
+.soft{color:var(--soft);font-size:15px}
+.slides{display:grid;grid-template-columns:1fr 1fr;gap:8px}.slides button{padding:8px;background:var(--felt);display:grid;gap:6px;text-align:center}
+details{background:var(--felt);border-radius:14px;padding:4px 14px}summary{min-height:44px;display:flex;align-items:center;font-weight:800;cursor:pointer}
+details .set{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:8px 12px;align-items:center;padding-bottom:12px}select{width:100%;border:1px solid var(--line)}
+</style>
+<section id="say" aria-live="polite"></section>
+<details id="more"><summary>Game settings</summary>
+  <div class="set">
+    <label for="setPlayers">Players</label><select id="setPlayers"><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option></select>
+    <label for="setLevel">Opponents</label><select id="setLevel"><option value="5">Easy</option><option value="2.5">Medium</option><option value="0">Expert</option></select>
+    <label for="setCoach">Coach</label><select id="setCoach"><option value="stop">Stop me before mistakes</option><option value="after">Tell me afterwards</option><option value="off">Only at the end of a round</option></select>
+    <label for="setSpeed">Opponent speed</label><select id="setSpeed"><option value="2200">Slow</option><option value="1300">Normal</option><option value="450">Fast</option></select>
+    <button id="newGame" style="grid-column:1/-1">Start a new game</button>
+  </div>
+</details>
+
+<style>
+#help{display:grid;gap:14px}#help h2{font-size:21px;margin-top:6px}#help ol,#help ul{margin:0;padding-left:22px;display:grid;gap:6px}
+#help table{width:100%;border-collapse:collapse}#help td,#help th{padding:7px 6px;border-top:1px solid var(--line);text-align:left}#help thead th{border:0;color:var(--soft);font-size:14px}
+</style>
+<section id="help" hidden>
+  <h2>How a turn works</h2>
+  <ol><li>Take the top discard, or draw from the deck.</li><li>Put that card on any of yours. The card that was there comes out.</li><li>Put the card that came out on another spot, put it straight back, or discard it. Discarding ends your turn.</li></ol>
+  <p>If you draw a card you can't use, tap the discard pile to pass.</p>
+  <ul><li>Three equal cards touching in a row or column are removed. The rest slide left and down, in the order you pick.</li><li>When someone has no hidden cards, everyone else gets one more turn.</li><li>The player who went out scores double unless they are strictly lowest.</li><li>The game ends when someone reaches 100. Lowest total wins.</li></ul>
+  <h2>How the coach works</h2>
+  <p class="soft">The coach is a computer strategy that won about 90% of simulated 3-player games against casual players. Its point values are estimates, and it works from slightly different numbers than the Tips page, so a difference of a point or two is a toss-up. It never looks at hidden cards. Unofficial fan project with house rules.</p>
+</section>
+
+<style>
+#tips{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}#tips h2{font-size:21px;margin-bottom:8px}#tips h3{font-size:19px}
+#tips>div{display:grid;gap:14px;align-content:start}
+#tips ol{margin:0;padding-left:22px;display:grid;gap:8px}#tips li button{background:none;color:var(--sun);min-height:0;padding:12px 4px;margin:-12px 0;text-decoration:underline;text-underline-offset:3px}
+#lesson{background:var(--panel);border-radius:18px;padding:12px;display:grid;gap:10px;scroll-margin:10px}
+#lesson>h3+p{font-weight:700}#lesson .right{color:var(--good)}#lesson .wrong{color:var(--bad)}
+#lesson .axes{max-width:480px;margin-left:0}
+.tb{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:repeat(4,1fr);grid-auto-flow:column;aspect-ratio:6/3.7}
+.tb button{background:none;padding:3px;min-height:0;border-radius:10px}.tb button:disabled{opacity:1}.tb .c{width:100%;height:100%;font-size:22px}
+.tb .best .c{outline:4px solid var(--good);outline-offset:-1px}.tb .pick .c{outline:3px dashed var(--bad);outline-offset:-1px}
+.held{display:flex;align-items:center;gap:10px;font-weight:700}.held .c{width:46px;height:50px;font-size:22px}
+#lesson .row .best{outline:4px solid var(--good)}#lesson .row .pick{outline:3px dashed var(--bad)}#lesson .row button{background:var(--felt)}#lesson .row button.main{background:var(--sun)}#lesson .row button:disabled{opacity:1}
+#tips table{width:100%;border-collapse:collapse}#tips td,#tips th{padding:7px 6px;border-top:1px solid var(--line);text-align:left}#tips thead th{border:0;color:var(--soft);font-size:14px}#tips td+td{font-variant-numeric:tabular-nums}
+#backBar:not([hidden])~div #lesson{scroll-margin-top:68px}
+#backBar{position:sticky;top:8px;z-index:2}#backBar button{width:100%;box-shadow:0 4px 12px rgba(0,0,0,.35)}
+@media(min-width:900px){
+  main{max-width:1080px;padding:16px 24px 28px;gap:14px 26px;grid-template-columns:400px minmax(0,1fr);grid-template-rows:repeat(7,auto) 1fr}
+  header,#kinds,#tips,#help{grid-column:1/-1}#kinds{grid-row:2}#help{max-width:680px}
+  #score{grid-row:3}#prompt{grid-row:4}#foes{grid-row:5}#say{grid-row:6;align-self:start}#more{grid-row:7;align-self:start}
+  #score,#prompt,#foes,#say,#more{grid-column:1}#table{grid-column:2;grid-row:3/5}
+  #mine{grid-column:2;grid-row:5/9;align-self:start;justify-self:center;width:min(100%,max(420px,calc((100dvh - 250px)*1.42)))}
+  #tips{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}#backBar{grid-column:1/-1}#lesson .axes{max-width:none}
+}
+</style>
+<section id="tips" hidden>
+  <div id="backBar" hidden><button class="main" data-tip="back"></button></div>
+  <div>
+    <section><h2>Five rules</h2><ol>
+      <li><b>Look for sets, then pairs,</b> with both swaps. Never finish a set of negatives. <button data-tip="free">Example</button></li>
+      <li><b>More than 6 hidden:</b> cover hidden cards with both swaps. <button data-tip="cover">Example</button></li>
+      <li><b>6 or fewer hidden:</b> cover one first, then put what comes out on your highest card. <button data-tip="uncover">Example</button></li>
+      <li><b>Take the discard</b> only if it’s 1 or lower, or it makes a match. <button data-tip="low">Example</button></li>
+      <li><b>Go out</b> at 20 or less, if you’d still be 5 ahead after everyone drops their highest card. <button data-tip="out">Example</button></li></ol></section>
+    <div id="lesson"></div>
+  </div>
+  <div>
+    <section><h2>For close calls, one sum</h2><p><b>Points saved = the spot − your card + a pair you make − a pair you break.</b> Add both swaps together.</p>
+      <table><thead><tr><th>Spot you cover</th><th>First swap</th><th>Second swap</th></tr></thead><tbody><tr><td>Face-up card</td><td>its number</td><td>its number</td></tr><tr><td>Hidden, more than 6 left</td><td>20</td><td>13</td></tr><tr><td>Hidden, 6 or fewer left</td><td>13</td><td>5</td></tr></tbody></table>
+      <table><thead><tr><th>Match</th><th>Worth</th><th>With 9s</th></tr></thead><tbody><tr><td>Three in line</td><td>the spot, plus twice your card</td><td>spot + 18</td></tr><tr><td>Touching pair (9 9)</td><td>two-thirds of the number</td><td>6</td></tr><tr><td>Split pair (9 _ 9)</td><td>one-third of the number</td><td>3</td></tr></tbody></table>
+      <p class="soft">A pair only counts if a third card could still fit. Being off by a point or two is fine.</p></section>
+    <section><h2>Going out</h2><p>To guess an opponent’s score, add up what they show, add 5 for each hidden card, and take off their highest card. Go out only if you’d have 20 or less and be more than 5 ahead of everyone. Otherwise your score may double.</p></section>
+    <section><h2>When someone else goes out</h2><p>You get one turn. Finish a set if you can. If not, cover a hidden card, then put what comes out on your highest card. Break pairs freely. Take the discard only if it’s 2 or lower, or finishes a set.</p></section>
+    <section><h2>Mistakes that cost the most</h2><table><thead><tr><th>Mistake</th><th>Fewer wins per 100 games</th></tr></thead><tbody><tr><td>Never using the second swap</td><td>69</td></tr><tr><td>Not building pairs</td><td>61</td></tr><tr><td>Not covering hidden cards with the second swap early</td><td>44</td></tr><tr><td>Later on, dumping your highest card before uncovering</td><td>21</td></tr><tr><td>Only covering hidden cards with a 6 or lower later on</td><td>11</td></tr><tr><td>Taking discards up to 4 without a match</td><td>5</td></tr><tr><td>Going out at 30 instead of 15</td><td>4</td></tr></tbody></table>
+      <p class="soft">From 3,000 simulated games for each habit, using a simpler version of these rules.</p></section>
+  </div>
+</section>
+</main>
+<script src="engine.js"></script>
+<script src="tips.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
