@@ -31,10 +31,27 @@ function why(c, see, i, v) { // what putting v on slot i does
   if (lost.length && !c.last) out.push(`breaks up your ${num(see[i])}s`);
   return out.join(' and ');
 }
-function secondStep(c, i, v) { // the best follow-up after a first swap on a face-up card
+// ---- the sum from the Tips page, written out for one move ----
+function sumOne(c, see, i, v, second) { // { text, total }: spot - card + pair made - pair broken, or spot + twice the card for a set
+  const n = see.filter(x => x === HIDDEN).length, m = x => num(Math.abs(x)), w = see[i] === HIDDEN ? c.last ? 5 : n > 6 ? second ? 13 : 20 : second ? 5 : 13 : see[i], label = see[i] === HIDDEN ? ' <i>hidden</i>' : '';
+  if (Coach.completes(see, i, v)) return { total: w + 2 * v, text: `${num(w)}${label} ${v < 0 ? '\u2212' : '+'} ${m(2 * v)} <i>set</i>` };
+  const share = (x, k) => c.last ? 0 : Coach.partners(see, k, x).reduce((t, e) => t + x * (e.touching ? 2 : 1) / 3, 0), make = Math.round(share(v, i)), lose = see[i] < HIDDEN ? Math.round(share(see[i], i)) : 0;
+  return { total: w - v + make - lose, text: `${num(w)}${label} ${v < 0 ? '+' : '\u2212'} ${m(v)}${make ? ` + ${make} <i>pair</i>` : ''}${lose ? ` \u2212 ${lose} <i>broken pair</i>` : ''}` };
+}
+function sum(o, c) { // the whole turn's sum for a choice, or null when there is nothing to add up
+  const x = cur(), see = c.see, take = x.phase === 'take'; if (o.key === 'discard') return { total: 0, text: '0' }; if (o.key === 'draw' || o.slot === undefined || o.slot < 0) return null;
+  const v = take ? c.top : x.hand, a = sumOne(c, see, o.slot, v, x.phase === 'second'); if (x.phase === 'second' || see[o.slot] === HIDDEN || see[o.slot] === v) return a;
+  const f = follow(c, o.slot, v); return !f || f.s < 0 ? a : (b => b.total > 0 ? { total: a.total + b.total, text: `${a.text}, then ${b.text}` } : a)(sumOne(f.d, f.q, f.s, f.out, true));
+}
+const sumLine = (o, c) => { const s = sum(o, c); return s ? `<small class="sum">Sum: ${s.text}${s.text === '0' ? '' : ` = <b>${num(s.total)}</b>`}</small>` : o.key === 'draw' ? `<small class="sum">Computer\u2019s average for a new card: saves about ${round(o.saved)}</small>` : ''; };
+const full = (o, c) => explain(o, c) + sumLine(o, c);
+function follow(c, i, v) { // where the card that comes out goes next: { q: the board then, d: its coach, s: the slot, out }
   const g = cur().g, b = g.boards[g.turn], out = b.see[i], q = [...b.see]; q[i] = v; let from = i, line = Rules.findSet(q);
-  if (line) { const o = [false, true].map(d => Rules.slide([...q], line, d)), k = c.downFirst(o[0], o[1]) ? 1 : 0; q.splice(0, CARDS, ...o[k]); from = -1; if (Rules.findSet(q)) return ''; }
-  const h = { ...g, boards: g.boards.map((x, p) => p === g.turn ? { see: q } : x) }, d = new Coach(h), s = d.second(out, from);
+  if (line) { const o = [false, true].map(d => Rules.slide([...q], line, d)), k = c.downFirst(o[0], o[1]) ? 1 : 0; q.splice(0, CARDS, ...o[k]); from = -1; if (Rules.findSet(q)) return null; }
+  const d = new Coach({ ...g, boards: g.boards.map((x, p) => p === g.turn ? { see: q } : x) }); return { q, d, out, s: d.second(out, from) };
+}
+function secondStep(c, i, v) { // the best follow-up after a first swap on a face-up card
+  const f = follow(c, i, v); if (!f) return ''; const { q, d, out, s } = f;
   return s < 0 ? ` Then discard the ${num(out)}.` : ` Then move the ${num(out)} to ${spot(q, s)}: it ${why(d, q, s, out)}.`;
 }
 
@@ -77,7 +94,10 @@ function judge(key, go) {
   count(); x.note = S.set.coach === 'off' ? '' : loss >= STOP ? verdict(result, `That gave up about ${points(round(loss))}`) : loss >= 1 ? `<h2>Close call</h2><p>${best.title} was slightly better, by about a point.</p>` : list.length > 1 && list[1].saved < best.saved - STOP ? `<h2>Good move</h2><p>${explain(best, list.coach)}</p>` : '';
   x.tone = loss >= STOP ? 'bad' : loss < 1 ? 'good' : ''; go();
 }
-const verdict = (r, head) => `<h2>${head}</h2><ul><li><b>You</b><span>${r.mine.title}. ${explain(r.mine, r.c)}</span></li><li><b>Better</b><span>${r.best.title}. ${explain(r.best, r.c)}</span></li></ul>`;
+const verdict = (r, head) => { // when the simple sum would not have found it, say so
+  const a = sum(r.mine, r.c), b = sum(r.best, r.c), blind = a && b && a.total >= b.total && !r.mine.risky;
+  return `<h2>${head}</h2><ul><li><b>You</b><span>${r.mine.title}. ${full(r.mine, r.c)}</span></li><li><b>Better</b><span>${r.best.title}. ${full(r.best, r.c)}</span></li></ul>${blind ? '<p class="soft">The sum alone misses this one. The computer also checks every card that could come out.</p>' : ''}`;
+};
 
 // ---- playing a turn ----
 function newGame() { S.play = { totals: Array(S.set.players).fill(0), names: NAMES.slice(0, S.set.players), round: 0, starter: Math.floor(Math.random() * S.set.players), history: [] }; newRound(); }
@@ -140,7 +160,7 @@ function answered(r) {
   const x = S.quiz, t = S.tally.quiz || (S.tally.quiz = { n: 0, good: 0, lost: 0, streak: 0, top: 0 }), ok = r.loss < 1; if (x.pair && !x.pair.includes(r.mine.key)) return;
   t.n++; t.lost += r.loss; t.good += ok; t.streak = ok ? t.streak + 1 : 0; t.top = Math.max(t.top, t.streak); x.done = true; x.judged = { tip: tipFor(r.best, r.mine, r.c, r.kind, x) }; x.pick = r.mine.key; x.best = r.best.key; x.tone = ok ? 'good' : 'bad';
   const other = x.pair && r.mine.key === r.best.key ? choices().find(o => o.key === x.pair.find(k => k !== r.best.key)) : null, pts = o => o.saved > .5 ? `saves ${round(o.saved)}` : 'saves 0';
-  x.note = ok ? `<h2>${other ? 'Right' : 'Good move'}</h2><ul><li><b>${other ? pts(r.mine) : 'Yours'}</b><span>${r.mine.title}. ${explain(r.mine, r.c)}</span></li>${other ? `<li><b>${pts(other)}</b><span>${other.title}. ${explain(other, r.c)}</span></li>` : ''}</ul>` : verdict(r, `That gives up about ${points(Math.max(1, round(r.loss)))}`);
+  x.note = ok ? `<h2>${other ? 'Right' : 'Good move'}</h2><ul><li><b>${other ? pts(r.mine) : 'Yours'}</b><span>${r.mine.title}. ${full(r.mine, r.c)}</span></li>${other ? `<li><b>${pts(other)}</b><span>${other.title}. ${full(other, r.c)}</span></li>` : ''}</ul>` : verdict(r, `That gives up about ${points(Math.max(1, round(r.loss)))}`);
   draw();
 }
 
@@ -190,7 +210,7 @@ function draw() {
   $('prompt').innerHTML = `<h2>${top1}</h2><p class="soft">${top2}</p>`; say.hidden = !h; say.className = ph === 'slide' || ph === 'over' ? '' : say.className;
   say.innerHTML = h; const low = !!(ask || x.done || ph === 'slide' || ph === 'over'); if (low !== lowered) { lowered = low; (low ? say : $('prompt')).scrollIntoView({ block: low && innerWidth < 900 ? 'end' : 'nearest', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); }
 }
-function hint() { const x = S.play, l = choices(), b = l[0]; x.tip = b.key; x.note = `<h2>${b.title}</h2><p>${explain(b, l.coach)}</p>`; x.tone = 'good'; draw(); }
+function hint() { const x = S.play, l = choices(), b = l[0]; x.tip = b.key; x.note = `<h2>${b.title}</h2><p>${full(b, l.coach)}</p>`; x.tone = 'good'; draw(); }
 
 // ---- tips ----
 function tipFor(best, mine, c, kind, x) { // the lesson that fits this decision
