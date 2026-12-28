@@ -45,6 +45,7 @@ let picks = []; // starting cards I have just turned over
 let V = {}, run = 0, busy = false, ME = 0, queue = [], playing = false, counted = '';
 const net = () => self.Net?.on ? self.Net : null, mine = p => p === ME, foe = p => $('foes').children[(p - ME + S.game.names.length) % S.game.names.length - 1], seatEl = p => mine(p) ? $('me') : foe(p);
 // // V: what the table shows; run: cancels old animations
+const roomCode = () => S.game?.online && S.room?.code ? `<p class="code">Room code <b>${S.room.code}</b></p>` : '';
 const save = () => { if (S.game?.online && S.room?.code && !S.room.lobby) keep(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
 const DAY = 864e5;
 function keep() { // every player's device remembers its rooms for a day
@@ -71,7 +72,7 @@ function board(el, see, ids, click, set) {
 }
 function ranks() { // the slide-out leaderboard
   const x = S.game, order = x.names.map((_, p) => p).sort((p, q) => x.totals[p] - x.totals[q]), top = x.setup.target || Math.max(1, ...x.totals), past = x.past || [];
-  $('lb').innerHTML = `<div class="top"><h2 id="lbT">Leaderboard</h2><button data-lb="close" aria-label="Close">\u00d7</button></div><p>Lowest wins. ${x.setup.target ? `Ends when someone reaches ${x.setup.target}.` : 'One round.'}</p>${order.map(p => `<div class="res${x.totals[p] === x.totals[order[0]] ? ' top1' : ''}"><b>${1 + x.totals.filter(t => t < x.totals[p]).length}. ${mine(p) ? 'You' : x.names[p]}${x.totals[p] === x.totals[order[0]] && x.totals[order[order.length - 1]] > x.totals[order[0]] ? CROWN : ''}</b><small>${past.length ? 'last round ' + num(past[past.length - 1][p]) : ''}</small><b>${num(x.totals[p])}</b><i style="--w:${Math.max(0, Math.min(100, 100 * x.totals[p] / top))}%"></i></div>`).join('')}`;
+  $('lb').innerHTML = `<div class="top"><h2 id="lbT">Leaderboard</h2><button data-lb="close" aria-label="Close">\u00d7</button></div><p>Lowest wins. ${x.setup.target ? `Ends when someone reaches ${x.setup.target}.` : 'One round.'}</p>${roomCode()}${order.map(p => `<div class="res${x.totals[p] === x.totals[order[0]] ? ' top1' : ''}"><b>${1 + x.totals.filter(t => t < x.totals[p]).length}. ${mine(p) ? 'You' : x.names[p]}${x.totals[p] === x.totals[order[0]] && x.totals[order[order.length - 1]] > x.totals[order[0]] ? CROWN : ''}</b><small>${past.length ? 'last round ' + num(past[past.length - 1][p]) : ''}</small><b>${num(x.totals[p])}</b><i style="--w:${Math.max(0, Math.min(100, 100 * x.totals[p] / top))}%"></i></div>`).join('')}`;
 }
 function show() { // V: { see[], id[], top, hand, turn, phase, msg, sub, set, who }
   const x = S.game, my = V.turn === ME && !busy, ph = V.phase; fill($('where'), `Round ${x.round}${FREE.length ? ` <small>${FREE.map(v => v + 's').join(', ').replace(/, ([^,]*)$/, ' and $1')} are worth 0</small>` : ''}`); for (const [k, v] of [['--r', ROWS], ['--c', COLS]]) { const r = document.documentElement.style; if (r.getPropertyValue(k) !== String(v)) r.setProperty(k, v); }
@@ -83,7 +84,7 @@ function show() { // V: { see[], id[], top, hand, turn, phase, msg, sub, set, wh
   fill($('piles'), html.slice(0, 2).map(([id, can, f, t, a]) => `<button class="pile${can ? ' can' : ''}" id="${id}" ${can ? '' : 'disabled'} aria-label="${a}">${f}<span>${t}</span></button>`).join(''));
   fill($('hand'), html[2][2] + `<span>${html[2][3]}</span>`);
   const spot = 1 + x.totals.filter(t => t < x.totals[ME]).length, nth = n => n + (['th', 'st', 'nd', 'rd'][n] || 'th');
-  fill($('totals'), `<button id="lbOpen" aria-label="Open the leaderboard"><small>Scores</small><b>${num(x.totals[ME])}</b><span>${x.round > 1 || x.scored ? nth(spot) + ' of ' + x.names.length : 'Leaderboard'}</span></button><div id="lbSide"><b>Game score</b><div>${x.names.map((_, k) => (ME + k) % x.names.length).map(p => `<p${V.turn === p ? ' class="on"' : ''}><span>${mine(p) ? 'You' : x.names[p]}</span><b>${num(x.totals[p])}</b></p>`).join('')}</div></div>`); if ($('lb').open) ranks();
+  fill($('totals'), `<button id="lbOpen" aria-label="Open the leaderboard"><small>Scores</small><b>${num(x.totals[ME])}</b><span>${x.round > 1 || x.scored ? nth(spot) + ' of ' + x.names.length : 'Leaderboard'}</span></button><div id="lbSide"><b>Game score</b><div>${x.names.map((_, k) => (ME + k) % x.names.length).map(p => `<p${V.turn === p ? ' class="on"' : ''}><span>${mine(p) ? 'You' : x.names[p]}</span><b>${num(x.totals[p])}</b></p>`).join('')}</div>${roomCode()}</div>`); if ($('lb').open) ranks();
   const g = x.g, boom = g.count > 0 && g.ender < 0 && !g.over, laps = Math.ceil(g.count / x.names.length), last = !g.over && (g.ender >= 0 || boom), two = Math.min(g.left, g.count || Infinity) > g.boards.length; $('last').hidden = !last; $('game').classList.toggle('ending', last);
   if (boom) $('last').innerHTML = `<b>${laps < 2 ? mine(V.turn) ? 'Your last turn!' : 'Last turns!' : `${Math.min(laps, SETUP.depth)} turns left`}</b><span>${mine(g.by) ? 'You' : x.names[g.by]} set off the Depth Charge</span>`;
   else if (last) $('last').innerHTML = `<b>${two ? 'Two turns left' : mine(V.turn) ? 'Your last turn!' : 'Last turn!'}</b><span>${mine(g.ender) ? 'You' : x.names[g.ender]} went out</span>`;
