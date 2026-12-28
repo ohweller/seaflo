@@ -1,6 +1,6 @@
 {
- "name": "Skyjo coach",
- "short_name": "Skyjo coach",
+ "name": "Low and Behold coach",
+ "short_name": "L&B coach",
  "start_url": "coach.html",
  "scope": "./",
  "display": "standalone",

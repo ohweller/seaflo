@@ -3,8 +3,8 @@
 const T = self.Table, $ = id => document.getElementById(id), S = () => T.S, ABC = 'BCDFGHJKLMNPQRSTVWXZ', OPTS = self.PEER_OPTS || {};
 const clean = s => String(s || '').replace(/[^\p{L}\p{N} .'-]/gu, '').replace(/'/g, '\u2019').trim().slice(0, 12), LINK = c => location.href.split('#')[0] + '#' + c;
 let peer = null, conns = [], host = null, room = null, lobby = [], code = '', beat = 0, lock = null, note = '', bots = 0, level = 'medium';
-const me = () => { let i = null; try { i = localStorage.getItem('skyjo-me') || Math.random().toString(36).slice(2); localStorage.setItem('skyjo-me', i); } catch {} return i || (self._me ||= Math.random().toString(36).slice(2)); };
-const myName = () => { try { return clean(localStorage.getItem('skyjo-name')); } catch { return ''; } }, setName = n => { try { localStorage.setItem('skyjo-name', n); } catch {} };
+const me = () => { let i = null; try { i = localStorage.getItem('lowbehold-me') || Math.random().toString(36).slice(2); localStorage.setItem('lowbehold-me', i); } catch {} return i || (self._me ||= Math.random().toString(36).slice(2)); };
+const myName = () => { try { return clean(localStorage.getItem('lowbehold-name')); } catch { return ''; } }, setName = n => { try { localStorage.setItem('lowbehold-name', n); } catch {} };
 const put = (c, m) => { try { if (c?.open) c.send(JSON.stringify(m)); } catch {} }, all = (m, but) => conns.forEach(c => c !== but && put(c, m));
 const read = raw => { try { const m = typeof raw === 'string' && raw.length < 2e5 && !/[<>&]/.test(raw) ? JSON.parse(raw) : null; return m && typeof m === 'object' ? m : null; } catch { return null; } }; // friends' data is never trusted as page code
 const awake = async () => { try { lock = await navigator.wakeLock?.request('screen'); } catch {} };
@@ -22,7 +22,7 @@ function refresh() { const x = S().game, p = x?.g?.turn; if (!x?.online || $('ga
 // ---- hosting ----
 function openRoom(want, again) {
   code = want || Array.from({ length: 4 }, () => ABC[Math.floor(Math.random() * ABC.length)]).join(''); Net.leave(); note = 'Opening the room\u2026'; lobby = [{ id: me(), name: myName() }]; Net.on = Net.host = true; awake();
-  const p = peer = new Peer('skyjo-house-' + code, OPTS); if (!again) drawLobby();
+  const p = peer = new Peer('lowbehold-' + code, OPTS); if (!again) drawLobby();
   p.on('open', () => { S().room = { code, host: true }; T.save(); note = ''; if (again) { if (S().game?.online && $('game').hidden) T.enter(S().game, 0); whoIsAway(); } else drawLobby(); });
   p.on('disconnected', () => setTimeout(() => peer === p && !p.destroyed && p.reconnect(), 1500));
   p.on('error', e => { console.log('room', e.type, e.message); if (peer !== p) return; if (e.type === 'unavailable-id') return again ? setTimeout(() => peer === p && openRoom(code, true), 3000) : openRoom(); if (!lobby || !p.open) { note = 'Can\u2019t reach the room service. Check your internet.'; if (!S().game?.online || $('game').hidden) drawLobby(); } });
@@ -54,7 +54,7 @@ function join(c) {
 }
 function dial() {
   if (!Net.on || Net.host) return; tries++; room = null; peer?.destroy(); const p = peer = new Peer(OPTS);
-  p.on('open', () => { if (peer !== p) return; const c = p.connect('skyjo-house-' + code, { reliable: true }); c.seen = Date.now();
+  p.on('open', () => { if (peer !== p) return; const c = p.connect('lowbehold-' + code, { reliable: true }); c.seen = Date.now();
     c.on('open', () => { room = c; c.seen = Date.now(); const x = S().game; put(c, { t: 'hi', id: me(), name: myName(), x: x?.online ? x : undefined }); });
     c.on('data', raw => { const m = read(raw); if (!m || peer !== p) return; c.seen = Date.now(); tries = 0;
       if (m.t === 'lobby') { S().room = { code, host: false }; T.save(); T.dialog(`<h2 id="dlgT">You\u2019re in room ${code}</h2>${m.names.map(n => `<div class="who"><b>${clean(n)}</b></div>`).join('')}${m.bots ? `<div class="who"><b>${+m.bots} ${m.bots > 1 ? 'bots' : 'bot'}</b><span>${clean(m.level)}</span></div>` : ''}<p style="margin-top:12px"><b>Waiting for ${clean(m.names[0])} to start.</b></p><button data-net="quit">Leave</button>`); }
@@ -85,7 +85,7 @@ $('dlg').addEventListener('click', async e => {
   const b = e.target.closest('[data-net]'), k = b?.dataset.net; if (!k) return;
   if (k === 'friends') start(); if (k === 'host' && named()) { bots = 0; openRoom(); } if (k === 'join' && named()) { const c = clean($('cd').value).toUpperCase(); c.length === 4 ? join(c) : $('cd').focus(); }
   if (k === 'more' || k === 'less') { bots += k === 'more' ? 1 : -1; drawLobby(); } if (k === 'go') go(); if (k === 'quit') { Net.leave(); T.home(); }
-  if (k === 'share') { const url = LINK(code); try { if (navigator.share) await navigator.share({ title: 'Skyjo', text: `Join my Skyjo room: ${code}`, url }); else { await navigator.clipboard.writeText(url); b.textContent = 'Link copied'; } } catch (err) { if (err.name !== 'AbortError') b.textContent = url; } }
+  if (k === 'share') { const url = LINK(code); try { if (navigator.share) await navigator.share({ title: 'Low and Behold', text: `Join my Low and Behold room: ${code}`, url }); else { await navigator.clipboard.writeText(url); b.textContent = 'Link copied'; } } catch (err) { if (err.name !== 'AbortError') b.textContent = url; } }
 });
 $('dlg').addEventListener('change', e => { if (e.target.id === 'blevel') { level = e.target.value; drawLobby(); } });
 $('dlg').addEventListener('cancel', e => { if (Net.on && $('game').hidden) e.preventDefault(); });

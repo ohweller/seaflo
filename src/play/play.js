@@ -1,6 +1,8 @@
 // play.js - the table: turns, bots, card movement and scores. The rules live in engine.js.
 {
-const $ = id => document.getElementById(id), KEY = 'skyjo-table-1', NAMES = ['You', 'Robin', 'Sam', 'Kit', 'Jo', 'Max', 'Ada', 'Leo'], WORD = { 3: 'Three', 4: 'Four' };
+// keep saves made under the old name
+try { for (const k of ['table-1', 'me', 'name']) if (localStorage['lowbehold-' + k] === undefined && localStorage['sky' + 'jo-' + k] !== undefined) localStorage['lowbehold-' + k] = localStorage['sky' + 'jo-' + k]; } catch {}
+const $ = id => document.getElementById(id), KEY = 'lowbehold-table-1', NAMES = ['You', 'Robin', 'Sam', 'Kit', 'Jo', 'Max', 'Ada', 'Leo'], WORD = { 3: 'Three', 4: 'Four' };
 const loose = { ...BEST, outPoints: 25, outLead: 2 };
 const LEVELS = { // noise = how far, in points, a bot misjudges each option
   beginner: { name: 'Beginner', noise: 7, w: loose, note: 'Beginners guess a lot. Good for learning the rules.' },

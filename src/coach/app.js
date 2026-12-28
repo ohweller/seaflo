@@ -1,6 +1,8 @@
 // app.js - the page: playing a turn, judging it with the Coach, practice questions and drawing.
 {
-const $ = id => document.getElementById(id), NAMES = ['You', 'Robin', 'Sam', 'Kit', 'Jo'], KEY = 'skyjo-coach-1';
+// keep saves made under the old name
+try { for (const k of ['coach-1']) if (localStorage['lowbehold-' + k] === undefined && localStorage['sky' + 'jo-' + k] !== undefined) localStorage['lowbehold-' + k] = localStorage['sky' + 'jo-' + k]; } catch {}
+const $ = id => document.getElementById(id), NAMES = ['You', 'Robin', 'Sam', 'Kit', 'Jo'], KEY = 'lowbehold-coach-1';
 const num = v => String(v).replace('-', '\u2212'), an = v => (v === 8 || v === 11 ? 'an ' : 'a ') + num(v), round = x => Math.max(0, Math.round(x));
 const place = i => (i % ROWS + 1) + 'ABCDEF'[Math.floor(i / ROWS)], points = n => n === 1 ? '1 point' : n + ' points';
 const STOP = 2; // the coach speaks up from this many points

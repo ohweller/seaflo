@@ -32,25 +32,25 @@ def pwa(s,color,name):
     m=VP.search(s);return s[:m.end()]+'\n'+head+s[m.end():]
 for d in('site','files'):os.makedirs(d,exist_ok=True)
 def wr(p,b):open(p,'wb').write(b if isinstance(b,bytes) else b.encode())
-wr('files/Skyjo.html',play.replace('<!--HEAD-->',''));wr('files/Skyjo coach.html',coach)
+wr('files/Low and Behold.html',play.replace('<!--HEAD-->',''));wr('files/Low and Behold coach.html',coach)
 N='/home/claude/play/dist/net.html'
-out={'index.html':pwa(rd(N),'#17795a','Skyjo'),'coach.html':pwa(coach,'#2d1b57','Skyjo coach')}
+out={'index.html':pwa(rd(N),'#17795a','Low &amp; Behold'),'coach.html':pwa(coach,'#2d1b57','L&amp;B coach')}
 cards=[(-24,'#18337f','#fff','\u22122'),(0,'#f1ead6','#1b1d22','5'),(24,'#d2572f','#1b1d22','11')]
 svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" fill="#17795a"/><g transform="translate(256 262) scale(.84) translate(-256 -240)">'
 for a,c,t,n in cards:svg+=f'<g transform="rotate({a} 256 560)"><rect x="182" y="122" width="148" height="208" rx="26" fill="#063526" opacity=".35"/><rect x="182" y="114" width="148" height="208" rx="26" fill="{c}"/><text x="256" y="250" text-anchor="middle" font-family="Liberation Sans,Arial" font-weight="700" font-size="92" fill="{t}">{n}</text></g>'
 svg+='</g></svg>'
 for z in(180,192,512):out[f'icon-{z}.png']=cairosvg.svg2png(svg.encode(),output_width=z,output_height=z)
-out['manifest.webmanifest']=json.dumps({'name':'Skyjo','short_name':'Skyjo','start_url':'./','scope':'./','display':'standalone','background_color':'#17795a','theme_color':'#17795a','icons':[{'src':f'icon-{z}.png','sizes':f'{z}x{z}','type':'image/png','purpose':'any'} for z in(192,512)]+[{'src':'icon-512.png','sizes':'512x512','type':'image/png','purpose':'maskable'}],'shortcuts':[{'name':'Coach','url':'coach.html'}]},indent=1)
+out['manifest.webmanifest']=json.dumps({'name':'Low and Behold','short_name':'Low & Behold','start_url':'./','scope':'./','display':'standalone','background_color':'#17795a','theme_color':'#17795a','icons':[{'src':f'icon-{z}.png','sizes':f'{z}x{z}','type':'image/png','purpose':'any'} for z in(192,512)]+[{'src':'icon-512.png','sizes':'512x512','type':'image/png','purpose':'maskable'}],'shortcuts':[{'name':'Coach','url':'coach.html'}]},indent=1)
 # iPhones start a home-screen icon from the manifest, so the coach needs its own
-m=json.loads(out['manifest.webmanifest']);m.update(name='Skyjo coach',short_name='Skyjo coach',start_url='coach.html',background_color='#2d1b57',theme_color='#2d1b57',id='coach.html');del m['shortcuts'];out['coach.webmanifest']=json.dumps(m,indent=1)
+m=json.loads(out['manifest.webmanifest']);m.update(name='Low and Behold coach',short_name='L&B coach',start_url='coach.html',background_color='#2d1b57',theme_color='#2d1b57',id='coach.html');del m['shortcuts'];out['coach.webmanifest']=json.dumps(m,indent=1)
 out['coach.html']=out['coach.html'].replace('href="manifest.webmanifest"','href="coach.webmanifest"')
 h=hashlib.sha256()
 for k in sorted(out):b=out[k];h.update(k.encode()+(b if isinstance(b,bytes) else b.encode()))
 ver=h.hexdigest()[:12]
 out['sw.js']='''// keeps the whole app on the device; the name changes whenever any file does
-const CACHE = 'skyjo-%s', FILES = %s;
+const CACHE = 'lowbehold-%s', FILES = %s;
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
-self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('skyjo-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
+self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => /^(skyjo|lowbehold)-/.test(k) && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url); if (e.request.method !== 'GET' || u.origin !== location.origin) return;
   e.respondWith(caches.open(CACHE).then(async c => {
@@ -63,6 +63,6 @@ self.addEventListener('fetch', e => {
 });
 '''%(ver,json.dumps(['./']+sorted(out)))
 for k,b in out.items():wr('site/'+k,b)
-with zipfile.ZipFile('Skyjo-offline-site.zip','w',zipfile.ZIP_DEFLATED) as z:
+with zipfile.ZipFile('Low-and-Behold-offline-site.zip','w',zipfile.ZIP_DEFLATED) as z:
     for k in sorted(out):z.write('site/'+k,k)
 print('built',ver,'| coach:',src,'|',{k:len(b)//1024 for k,b in out.items()})

@@ -1,4 +1,6 @@
-# Skyjo, house rules
+# Low and Behold
+
+A card game of swapping, matching and sliding. Lowest score wins.
 
 Play against bots or with friends in the browser. Works offline once opened (bots only).
 
@@ -6,4 +8,4 @@ Play against bots or with friends in the browser. Works offline once opened (bot
 - `coach.html`: practice, with feedback on wrong moves.
 - `src/`: the readable source. The pages at the top are built from it.
 
-One player's device hosts each room and connects directly to the others through [PeerJS](https://peerjs.com) (MIT). An unofficial fan project, not connected to the makers of Skyjo.
+One player's device hosts each room and connects directly to the others through [PeerJS](https://peerjs.com) (MIT).

@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Skyjo coach</title>
-<meta name="claude:search" content="A playable card game trainer for a house-rule version of Skyjo, the number card game where the lowest score wins. You play full games against computer opponents or drill single decisions, and a coach stops costly moves, shows the better one and explains why. A tips page teaches the strategy with worked examples to try. Purple table with coloured number cards, built for phones. Also known as a Skyjo practice app or simulator.">
+<title>Low and Behold coach</title>
+<meta name="claude:search" content="A playable card game trainer for Low and Behold, a number card game where the lowest score wins. You play full games against computer opponents or drill single decisions, and a coach stops costly moves, shows the better one and explains why. A tips page teaches the strategy with worked examples to try. Purple table with coloured number cards, built for phones.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="manifest" href="coach.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Skyjo coach">
+<meta name="apple-mobile-web-app-title" content="L&amp;B coach">
 <meta name="theme-color" content="#2d1b57">
 <style>html{background:#2d1b57}body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)!important}#home,#game{min-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important}</style>
 <script>if(/^https?:$/.test(location.protocol)&&'serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
@@ -48,7 +48,7 @@ header button{padding:8px 12px}
 header button[aria-current=true]{background:var(--sun);color:var(--sunink)}
 </style>
 <header>
-  <h1>Skyjo coach</h1>
+  <h1>Low and Behold coach</h1>
   <button id="tabPlay">Play</button><button id="tabPractice">Practice</button><button id="tabTips">Tips</button><button id="tabHelp">Rules</button>
 </header>
 
@@ -387,7 +387,9 @@ if (typeof module !== 'undefined') module.exports = { LESSONS, slotOf, readBoard
 <script>
 // app.js - the page: playing a turn, judging it with the Coach, practice questions and drawing.
 {
-const $ = id => document.getElementById(id), NAMES = ['You', 'Robin', 'Sam', 'Kit', 'Jo'], KEY = 'skyjo-coach-1';
+// keep saves made under the old name
+try { for (const k of ['coach-1']) if (localStorage['lowbehold-' + k] === undefined && localStorage['sky' + 'jo-' + k] !== undefined) localStorage['lowbehold-' + k] = localStorage['sky' + 'jo-' + k]; } catch {}
+const $ = id => document.getElementById(id), NAMES = ['You', 'Robin', 'Sam', 'Kit', 'Jo'], KEY = 'lowbehold-coach-1';
 const num = v => String(v).replace('-', '\u2212'), an = v => (v === 8 || v === 11 ? 'an ' : 'a ') + num(v), round = x => Math.max(0, Math.round(x));
 const place = i => (i % ROWS + 1) + 'ABCDEF'[Math.floor(i / ROWS)], points = n => n === 1 ? '1 point' : n + ' points';
 const STOP = 2; // the coach speaks up from this many points
