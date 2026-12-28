@@ -67,7 +67,7 @@ const Rules = {
       return Rules.points(b);
     });
     g.score = [...g.raw]; const e = g.ender;
-    if (e >= 0 && g.raw[e] > 0 && g.raw.some((s, p) => p !== e && s <= g.raw[e])) g.score[e] *= 2;
+    if (e >= 0 && g.raw[e] > 0 && g.raw.some((s, p) => p !== e && s < g.raw[e])) g.score[e] *= 2;
   },
 };
 

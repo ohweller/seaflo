@@ -135,7 +135,7 @@ details .set{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 12px;
   <h2>How a turn works</h2>
   <ol><li>Take the top discard, or draw from the deck.</li><li>Put that card on any of yours. The card that was there comes out.</li><li>Put the card that came out on another spot, put it straight back, or discard it. Discarding ends your turn.</li></ol>
   <p>If you draw a card you can't use, tap the discard pile to pass.</p>
-  <ul><li>Three equal cards touching in a row or column are removed. They go on top of the discard pile, above your last card, and the rest slide left and down, in the order you pick.</li><li>When someone has no hidden cards, everyone else gets one more turn.</li><li>The player who went out scores double unless they are strictly lowest.</li><li>The game ends when someone reaches 100. Lowest total wins.</li></ul>
+  <ul><li>Three equal cards touching in a row or column are removed. They go on top of the discard pile, above your last card, and the rest slide left and down, in the order you pick.</li><li>When someone has no hidden cards, everyone else gets one more turn.</li><li>The player who went out scores double if anyone finishes lower. A tie for lowest doesn’t double.</li><li>The game ends when someone reaches 100. Lowest total wins.</li></ul>
   <h2>How the coach works</h2>
   <p class="soft">The coach is a computer strategy that won about 90% of simulated 3-player games against casual players. Its point values are estimates, and it works from slightly different numbers than the Tips page, so a difference of a point or two is a toss-up. It never looks at hidden cards. Unofficial fan project with house rules.</p>
 </section>
@@ -270,7 +270,7 @@ const Rules = {
       return Rules.points(b);
     });
     g.score = [...g.raw]; const e = g.ender;
-    if (e >= 0 && g.raw[e] > 0 && g.raw.some((s, p) => p !== e && s <= g.raw[e])) g.score[e] *= 2;
+    if (e >= 0 && g.raw[e] > 0 && g.raw.some((s, p) => p !== e && s < g.raw[e])) g.score[e] *= 2;
   },
 };
 
@@ -414,7 +414,7 @@ const LESSONS = [
   { id: 'pass', title: 'One hidden card left', steps: [step('place', '3 1 0 2 . . / 2 0 1 4 . . / 6 1 5 3 . . / 0 0 4 ? . .', 8, 'You drew an 8. Where does it go?', ['discard'], 'Pass. Flipping your last hidden card ends the round, and you show 32 points, which is too many. The 8 is higher than everything you show.', { fine: ['2D'] })] },
   { id: 'out', title: 'Go out, or wait?', steps: [
     step('out', '', 0, 'You\u2019d finish with 14. Your closest opponent shows 38, with 1 hidden card. Their highest card is a 9.', ['go'], 'Guess their score: 38 + 5 \u2212 9 = 34. You\u2019d be 20 ahead, so go out.', { mine: 14, show: 38, hid: 1, high: 9 }),
-    step('out', '', 0, 'Same 14 for you. This time they show 20, with 1 hidden card and a 9 as their highest.', ['wait'], 'Guess their score: 20 + 5 \u2212 9 = 16. You\u2019re only 2 ahead. If they get to 14 or lower, your 14 doubles to 28.', { mine: 14, show: 20, hid: 1, high: 9 })] },
+    step('out', '', 0, 'Same 14 for you. This time they show 20, with 1 hidden card and a 9 as their highest.', ['wait'], 'Guess their score: 20 + 5 \u2212 9 = 16. You\u2019re only 2 ahead. If they get to 13 or lower, your 14 doubles to 28.', { mine: 14, show: 20, hid: 1, high: 9 })] },
   { id: 'final', title: 'Your last turn', steps: [
     step('place', LATE, 3, 'Someone went out, so this is your last turn. You drew a 3. Where does it go?', hiddenBut(LATE), 'Flip a hidden card, so you can still use what comes out. That\u2019s slightly better than going straight for the 9. Pairs are worth nothing now.', { last: true, fine: readBoard(LATE).map((v, i) => v < 20 && v !== 3 ? (i % 4 + 1) + 'ABCDEF'[i >> 2] : '').filter(Boolean) }),
     step('second', LATE.replace('1 ? .', '1 3 .'), 5, 'You flipped 4E and a 5 came out. Now what?', ['2C'], 'Put it on your highest card, the 9. That saves 4.', { from: '4E', last: true })] },
@@ -490,7 +490,7 @@ function odds(x, c, outSlot, stay) { // { low: chance of being lowest, out, wait
   const play = (s, k) => { // finish this turn with choice k, then the round
     let card = x.hand, gone = !!x.removed; const put = i => { card = Rules.replace(s, i, card); for (let l; (l = Rules.findSet(s.boards[me].see));) { const o = [false, true].map(d => Rules.slide([...s.boards[me].see], l, d)); Rules.removeSet(s, me, l, new Coach(s).downFirst(o[0], o[1])); gone = true; } };
     if (k !== 'discard') { put(k); if (x.phase === 'place') { const n = new Coach(s).second(card, gone ? -1 : k); if (n >= 0) put(n); } } Rules.discard(s, card, gone); Rules.endTurn(s); while (!s.over) playTurn(s, s.turn === me ? 0 : noise);
-    return [s.score[me], s.score.reduce((q, v, p) => p === me ? q : q + v, 0) / (s.score.length - 1), s.raw[me] < Math.min(...s.raw.filter((_, p) => p !== me))]; };
+    return [s.score[me], s.score.reduce((q, v, p) => p === me ? q : q + v, 0) / (s.score.length - 1), s.raw[me] <= Math.min(...s.raw.filter((_, p) => p !== me))]; };
   r.more = () => { const copy = deal(), a = play(copy(), outSlot), b = play(copy(), stay), d = (b[0] - b[1]) - (a[0] - a[1]); r.n++; r.low += a[2]; r.out += a[0]; r.wait += b[0]; r.diff += d; r.sq += d * d; };
   r.more(); oddsFor.set(key, r); if (oddsFor.size > 40) oddsFor.delete(oddsFor.keys().next().value); return told(r);
 }
@@ -714,7 +714,7 @@ const RULES = [
   { title: 'Three in a line disappear', start: () => ({ see: readBoard('8 2 8 5 ? ? / 2 0 9 4 ? ? / ? 1 ? 3 0 ? / 0 ? 4 1 ? ?'), hand: 8 }), say: s => s.gone ? '<p>Gone! Three equal cards touching in a row or column are removed, and the rest <b>slide left and down</b>. If the order matters, the game asks you.</p>' : '<p>You\u2019re holding an 8. <b>Tap the card that lines up three 8s.</b></p>',
     can: (s, i) => !s.gone && s.see[i] !== HIDDEN && s.see[i] !== 8, tap: (s, i) => { if (i !== 4) { s.nudge = true; return; } s.see[i] = 8; s.see = Rules.slide(s.see, [0, 4, 8], false); s.hand = null; s.gone = true; }, nudge: 'Not that one. Look at the top row.', done: s => s.gone },
   { title: 'Watch out for negatives', board: () => readBoard('-2 -2 1 5 ? ? / 2 0 9 4 ? ? / ? 1 ? 3 0 ? / 0 ? 4 1 ? ?'), mark: ['1A', '1B'], say: '<p>Three negatives in a line are removed too, and that <b>costs</b> you points. Keep them apart.</p><p>Drew something you can\u2019t use? Tap the discard pile to pass.</p>' },
-  { title: 'Going out', board: () => readBoard('3 1 0 2 . . / 2 0 1 4 . . / 1 1 3 0 . . / 0 0 4 ? . .'), mark: ['4D'], say: '<p>When you replace your <b>last hidden card</b>, you go out. Everyone else gets one more turn, then all cards are turned over.</p><p>Be careful: if you went out and aren\u2019t strictly lowest, <b>your score doubles</b>.</p>' },
+  { title: 'Going out', board: () => readBoard('3 1 0 2 . . / 2 0 1 4 . . / 1 1 3 0 . . / 0 0 4 ? . .'), mark: ['4D'], say: '<p>When you replace your <b>last hidden card</b>, you go out. Everyone else gets one more turn, then all cards are turned over.</p><p>Be careful: if you went out and anyone finishes lower than you, <b>your score doubles</b>.</p>' },
   { title: 'Winning', say: '<p>Scores add up round by round. When someone reaches <b>100</b>, the game ends and the <b>lowest total wins</b>.</p><p>That\u2019s the whole game. You\u2019re ready to play.</p>' }];
 const cells = (see, mark, can) => `<div class="tb">${see.map((v, i) => v === EMPTY ? '<span></span>' : `<button data-sim="${i}" ${can?.(i) ? '' : 'disabled'} class="${mark?.includes(place(i)) ? 'best' : can?.(i) ? 'ask' : ''}" aria-label="${place(i)}: ${v === HIDDEN ? 'hidden' : v}">${face(v)}</button>`).join('')}</div>`;
 const page = h => { $('lesson').innerHTML = h; return true; };

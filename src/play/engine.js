@@ -101,7 +101,7 @@ const Rules = {
       return Rules.points(b);
     });
     g.score = [...g.raw]; g.track.push(g.raw.map(v => [v, v])); 
-    for (const e of new Set([g.ender, g.by ?? -1])) if (SETUP.double && e >= 0 && g.raw[e] > 0 && g.raw.some((s, p) => p !== e && s <= g.raw[e])) g.score[e] *= 2; // whoever went out, and whoever set off the Depth Charge
+    for (const e of new Set([g.ender, g.by ?? -1])) if (SETUP.double && e >= 0 && g.raw[e] > 0 && g.raw.some((s, p) => p !== e && s < g.raw[e])) g.score[e] *= 2; // whoever went out, and whoever set off the Depth Charge
   },
 };
 
