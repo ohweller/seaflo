@@ -1,5 +1,5 @@
 // keeps the whole app on the device; the name changes whenever any file does
-const CACHE = 'lowbehold-9e8ade5a0d3c', FILES = ["./", "coach.html", "icon-180.png", "icon-192.png", "icon-512.png", "index.html", "manifest.webmanifest"];
+const CACHE = 'lowbehold-4622ea3005a4', FILES = ["./", "coach.html", "icon-180.png", "icon-192.png", "icon-512.png", "index.html", "manifest.webmanifest"];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => /^(skyjo|lowbehold)-/.test(k) && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

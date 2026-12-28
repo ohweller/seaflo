@@ -158,7 +158,7 @@ body.walking #tips>div:nth-of-type(4),body.walking #tips>div>section,body.walkin
 body.walking #lesson{gap:14px}body.walking #lesson .row .main:disabled{opacity:.4}.pickWalk{display:grid;gap:12px}.pickWalk button{display:grid;gap:5px;text-align:left;padding:18px;border-radius:16px;background:var(--felt)}.pickWalk button:first-child{background:var(--sun);color:var(--sunink)}.pickWalk b{font:600 22px/1.1 Fredoka,sans-serif}.pickWalk span{font-weight:600}
 .simPiles{display:flex;justify-content:center;gap:16px}.simPiles>*{display:grid;justify-items:center;gap:6px;background:none;padding:4px;font-size:14px;font-weight:700;color:var(--soft)}.simPiles .c{width:58px;height:66px;font-size:28px}.simPiles button:not(:disabled) .c{outline:3px solid var(--sun);outline-offset:1px}.simPiles button:disabled{opacity:1}
 #lesson .tb .ask .c{outline:2px solid var(--sun);outline-offset:-1px}#lesson .text{display:grid;gap:8px}#lesson .text p{font-weight:500}
-.sum{display:block;margin-top:5px;font-size:15px;font-weight:700;color:var(--sun);line-height:1.35}.sum i{font-style:normal;font-weight:600;color:var(--soft)}#tips .plain{margin:6px 0 0;padding-left:22px;display:grid;gap:4px}
+.sum{display:block;margin-top:5px;font-size:15px;font-weight:700;color:var(--sun);line-height:1.35}.sum i{font-style:normal;font-weight:600;color:var(--soft)}#say .soft+.row{margin-top:2px}#tips .plain{margin:6px 0 0;padding-left:22px;display:grid;gap:4px}
 @media(min-width:900px){body.walking #lesson .tb{max-width:440px;margin-inline:auto}body.walking #lesson .axes{max-width:460px;margin-inline:auto}body.walking #lesson .tb .c{aspect-ratio:auto;height:54px}}
 #lesson ul{margin:0;padding-left:20px;display:grid;gap:6px}
 #backBar:not([hidden])~div #lesson{scroll-margin-top:68px}
@@ -178,18 +178,17 @@ body.walking #lesson{gap:14px}body.walking #lesson .row .main:disabled{opacity:.
   <div>
     <section><h2>Five rules</h2><ol>
       <li><b>Look for sets, then pairs,</b> with both swaps. Never finish a set of negatives. <button data-tip="free">Example</button></li>
-      <li><b>More than 6 hidden:</b> flip hidden cards with both swaps. <button data-tip="cover">Example</button></li>
-      <li><b>6 or fewer hidden:</b> flip one first, then put what comes out on your highest card. <button data-tip="uncover">Example</button></li>
+      <li><b>More than 5 hidden:</b> flip hidden cards with both swaps. <button data-tip="cover">Example</button></li>
+      <li><b>5 or fewer hidden:</b> flip one first, then put what comes out on your highest card. <button data-tip="uncover">Example</button></li>
       <li><b>Take the discard</b> only if it’s 1 or lower, or it makes a match. <button data-tip="low">Example</button></li>
       <li><b>Go out</b> at 20 or less, if you’d still be 5 ahead after everyone drops their highest card. <button data-tip="out">Example</button></li></ol></section>
     <div id="lesson"></div>
   </div>
   <div>
-    <section><h2>The quick order</h2><p>For your first card, stop at the first one that fits:</p><ol class="plain"><li>Finish a set.</li><li>Make a pair on a hidden card.</li><li>Flip a hidden card.</li><li>Replace your highest card.</li></ol>
-      <p style="margin-top:8px"><b>Do the sum instead when:</b></p><ul class="plain"><li>moving one of your face-up cards would finish a set somewhere else</li><li>your match is a split pair (9 _ 9)</li><li>the set you’d finish is only 1s, 2s or 3s</li></ul>
-      <p class="soft">On thousands of simulated hands, this order was within a point of the computer’s first move 9 times out of 10.</p></section>
-    <section><h2>The sum</h2><p>It asks one thing: <b>how many points does this move get rid of?</b></p><p style="margin-top:6px"><b>The spot − your card + a pair you make − a pair you break.</b> Do it for both swaps and add them. The biggest total wins. When you play with tips, the coach writes it out for you.</p>
-      <table><thead><tr><th>Spot you replace</th><th>First swap</th><th>Second swap</th></tr></thead><tbody><tr><td>Face-up card</td><td>its number</td><td>its number</td></tr><tr><td>Hidden, more than 6 left</td><td>20</td><td>13</td></tr><tr><td>Hidden, 6 or fewer left</td><td>13</td><td>5</td></tr></tbody></table>
+    <section><h2>First card: use this order</h2><p>Stop at the first one that fits:</p><ol class="plain"><li><b>Finish a set.</b></li><li><b>Free a card that finishes a set.</b> Put your card where that face-up card is, then move it to finish the set.</li><li><b>Flip a hidden card next to the same number.</b> Best if they touch. One apart (9 _ 9) still counts.</li><li><b>Flip any hidden card.</b></li><li><b>Replace your highest card,</b> but don’t break up a pair.</li></ol></section>
+    <section><h2>Second card: do the sum</h2><p>This is where the sum matters. Check every spot before you discard.</p><p class="soft" style="margin-top:6px">In 6,000 simulated 3-player games against casual players, this order plus the sum for the second card won 82%, the same as doing the sum every time. The order alone won 70%.</p></section>
+    <section><h2>The sum</h2><p>It asks one thing: <b>how many points does this move get rid of?</b></p><p style="margin-top:6px"><b>The spot − your card + a pair you make − a pair you break.</b> The biggest number wins. When you play with tips, the coach writes it out for you.</p>
+      <table><thead><tr><th>Spot you replace</th><th>First swap</th><th>Second swap</th></tr></thead><tbody><tr><td>Face-up card</td><td>its number</td><td>its number</td></tr><tr><td>Hidden, more than 5 left</td><td>20</td><td>13</td></tr><tr><td>Hidden, 5 or fewer left</td><td>13</td><td>5</td></tr></tbody></table>
       <table><thead><tr><th>Match</th><th>Worth</th><th>With 9s</th></tr></thead><tbody><tr><td>Three in line</td><td>the spot, plus twice your card</td><td>spot + 18</td></tr><tr><td>Touching pair (9 9)</td><td>two-thirds of the number</td><td>6</td></tr><tr><td>Split pair (9 _ 9)</td><td>one-third of the number</td><td>3</td></tr></tbody></table>
       <p class="soft">A pair only counts if a third card could still fit. Being off by a point or two is fine.</p></section>
     <section><h2>Going out</h2><p>To guess an opponent’s score, add up what they show, add 5 for each hidden card, and take off their highest card. Go out only if you’d have 20 or less and be more than 5 ahead of everyone. Otherwise your score may double.</p></section>
@@ -455,7 +454,7 @@ function why(c, see, i, v) { // what putting v on slot i does
 }
 // ---- the sum from the Tips page, written out for one move ----
 function sumOne(c, see, i, v, second) { // { text, total }: spot - card + pair made - pair broken, or spot + twice the card for a set
-  const n = see.filter(x => x === HIDDEN).length, m = x => num(Math.abs(x)), w = see[i] === HIDDEN ? c.last ? 5 : n > 6 ? second ? 13 : 20 : second ? 5 : 13 : see[i], label = see[i] === HIDDEN ? ' <i>hidden</i>' : '';
+  const n = see.filter(x => x === HIDDEN).length, m = x => num(Math.abs(x)), w = see[i] === HIDDEN ? c.last ? 5 : n > 5 ? second ? 13 : 20 : second ? 5 : 13 : see[i], label = see[i] === HIDDEN ? ' <i>hidden</i>' : '';
   if (Coach.completes(see, i, v)) return { total: w + 2 * v, text: `${num(w)}${label} ${v < 0 ? '\u2212' : '+'} ${m(2 * v)} <i>set</i>` };
   const share = (x, k) => c.last ? 0 : Coach.partners(see, k, x).reduce((t, e) => t + x * (e.touching ? 2 : 1) / 3, 0), make = Math.round(share(v, i)), lose = see[i] < HIDDEN ? Math.round(share(see[i], i)) : 0;
   return { total: w - v + make - lose, text: `${num(w)}${label} ${v < 0 ? '+' : '\u2212'} ${m(v)}${make ? ` + ${make} <i>pair</i>` : ''}${lose ? ` \u2212 ${lose} <i>broken pair</i>` : ''}` };
@@ -466,7 +465,7 @@ function sum(o, c) { // the whole turn's sum for a choice, or null when there is
   const f = follow(c, o.slot, v); return !f || f.s < 0 ? a : (b => b.total > 0 ? { total: a.total + b.total, text: `${a.text}, then ${b.text}` } : a)(sumOne(f.d, f.q, f.s, f.out, true));
 }
 const sumLine = (o, c) => { const s = sum(o, c); return s ? `<small class="sum">Sum: ${s.text}${s.text === '0' ? '' : ` = <b>${num(s.total)}</b>`}</small>` : o.key === 'draw' ? `<small class="sum">Computer\u2019s average for a new card: saves about ${round(o.saved)}</small>` : ''; };
-const full = (o, c) => explain(o, c) + sumLine(o, c);
+const full = (o, c) => o.odds ? outText(o) + outMath(c, o) : explain(o, c) + (o.wait ? ` Playing on scores about ${num(Math.round(o.wait.wait))} on average.` : '') + sumLine(o, c);
 function follow(c, i, v) { // where the card that comes out goes next: { q: the board then, d: its coach, s: the slot, out }
   const g = cur().g, b = g.boards[g.turn], out = b.see[i], q = [...b.see]; q[i] = v; let from = i, line = Rules.findSet(q);
   if (line) { const o = [false, true].map(d => Rules.slide([...q], line, d)), k = c.downFirst(o[0], o[1]) ? 1 : 0; q.splice(0, CARDS, ...o[k]); from = -1; if (Rules.findSet(q)) return null; }
@@ -476,6 +475,25 @@ function secondStep(c, i, v) { // the best follow-up after a first swap on a fac
   const f = follow(c, i, v); if (!f) return ''; const { q, d, out, s } = f;
   return s < 0 ? ` Then discard the ${num(out)}.` : ` Then move the ${num(out)} to ${spot(q, s)}: it ${why(d, q, s, out)}.`;
 }
+
+// ---- going out: play both choices to the end many times, with the unseen cards dealt again each time ----
+let quick = false; const oddsFor = new Map();
+function odds(x, c, outSlot, stay) { // { low: chance of being lowest, out, wait: average scores, diff: points better than waiting }
+  const g = x.g, key = [c.see, x.hand, x.phase, g.turns, stay, g.pile.length].join('|'); if (oddsFor.has(key)) return oddsFor.get(key);
+  const noise = S.tab === 'practice' ? 1.5 : +S.set.level, me = g.turn, r = { n: 0, low: 0, out: 0, wait: 0, diff: 0 }, t0 = performance.now();
+  const deal = () => { const pool = [...g.deck]; g.boards.forEach(b => b.see.forEach((v, i) => { if (v === HIDDEN) pool.push(b.card[i]); })); for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; } const b = g.boards.map(b => b.see.map(v => v === HIDDEN ? pool.pop() : v === EMPTY ? 0 : v)); return () => ({ ...g, pile: [...g.pile], deck: [...pool], boards: g.boards.map((q, p) => ({ card: [...b[p]], see: [...q.see], id: [...q.id] })) }); };
+  const play = (s, k) => { // finish this turn with choice k, then the round
+    let card = x.hand, gone = !!x.removed; const put = i => { card = Rules.replace(s, i, card); gone = false; for (let l; (l = Rules.findSet(s.boards[me].see));) { Rules.removeSet(s, me, l, false); gone = true; } };
+    if (k !== 'discard') { put(k); if (x.phase === 'place') { const n = new Coach(s).second(card, gone ? -1 : k); if (n >= 0) put(n); } } Rules.discard(s, card, gone); Rules.endTurn(s); while (!s.over) playTurn(s, s.turn === me ? 0 : noise);
+    return [s.score[me], s.score.reduce((q, v, p) => p === me ? q : q + v, 0) / (s.score.length - 1), s.raw[me] < Math.min(...s.raw.filter((_, p) => p !== me))]; };
+  while (r.n < 40 || (r.n < 250 && performance.now() - t0 < 350)) { const copy = deal(), a = play(copy(), outSlot), b = play(copy(), stay); r.n++; r.low += a[2]; r.out += a[0]; r.wait += b[0]; r.diff += (b[0] - b[1]) - (a[0] - a[1]); }
+  for (const k of ['low', 'out', 'wait', 'diff']) r[k] /= r.n; oddsFor.set(key, r); if (oddsFor.size > 40) oddsFor.delete(oddsFor.keys().next().value); return r;
+}
+function outMath(c, o) { // our go-out rule, written out
+  const g = cur().g, x = cur(), mine = o.end, foes = g.boards.map((b, p) => p === g.turn ? null : { p, s: Rules.points(b), h: Rules.hidden(b), m: Math.max(0, ...b.see.filter(v => v < HIDDEN)) }).filter(Boolean).map(f => ({ ...f, t: f.s + 5 * f.h - f.m })).sort((a, b) => a.t - b.t), f = foes[0], lead = f.t - mine, name = S.tab === 'play' ? x.names[f.p] : f.p === 1 ? 'the next player' : 'the other player';
+  return `<small class="sum">You: about <b>${num(mine)}</b> <i>${mine <= 20 ? '20 or less, good' : 'over 20, too many'}</i><br>${name[0].toUpperCase() + name.slice(1)}: ${num(f.s)} + ${5 * f.h} <i>hidden</i> \u2212 ${f.m} <i>highest</i> = <b>${num(f.t)}</b><br>You\u2019d be ${lead >= 0 ? `<b>${num(lead)}</b> ahead` : `<b>${num(-lead)}</b> behind`} <i>${lead > 5 ? 'more than 5, good' : 'not enough'}</i></small>`;
+}
+const outText = o => `It ends the round for you. You\u2019d be lowest about <b>${Math.round(100 * o.odds.low)}%</b> of the time and score about ${num(Math.round(o.odds.out))} on average, counting doubles.`;
 
 // ---- every choice at this moment, with its value in points saved ----
 function choices() {
@@ -496,11 +514,14 @@ function choices() {
     if (x.from >= 0) list.push({ key: x.from, saved: -s.back, slot: x.from, title: `Put the ${num(x.hand)} back at ${place(x.from)}` });
     list.push({ key: 'discard', saved: -s.discard, title: `Discard the ${num(x.hand)}`, pass: true });
   }
+  const last = c.closing && !quick && x.phase !== 'take' ? list.find(o => typeof o.key === 'number' && see[o.key] === HIDDEN) : null, stay = last && list.filter(o => o !== last).sort((a, b) => b.saved - a.saved)[0];
+  if (last && stay) { const q = [...see]; q[last.key] = x.hand; last.end = Rules.settled(q); last.odds = odds(x, c, last.key, stay.key); last.saved = stay.saved + last.odds.diff; last.risky = false; last.title = 'Go out: ' + last.title[0].toLowerCase() + last.title.slice(1); stay.wait = last.odds; }
   for (const o of list) if (o.risky) o.saved = Math.min(o.saved, 0) - 8;
   list.sort((a, b) => b.saved - a.saved); for (const o of list) if (o.pass) o.text = c.leaves[x.hand] ? `The next player can finish a set with ${an(x.hand)}.` : o === list[0] ? 'It would not improve any other spot.' : `You lose the chance to use the ${num(x.hand)}.`;
   list.coach = c; return list;
 }
 function explain(o, c) {
+  if (o.odds) return outText(o);
   if (o.risky) return `It turns over your last hidden card and ends the round. You aren't safely ahead, so you'd probably score double.`;
   if (o.text !== undefined) return o.text; const x = cur(), see = c.see, w = why(c, see, o.slot, x.hand);
   return `It ${w || 'changes nothing'}.` + (x.phase === 'place' && see[o.slot] !== HIDDEN && see[o.slot] !== x.hand ? secondStep(c, o.slot, x.hand) : '');
@@ -512,6 +533,10 @@ function judge(key, go) {
   x.tip = null; const kind = x.phase, t = S.tally[kind] || (S.tally[kind] = { n: 0, good: 0, lost: 0 }), result = { mine, best, loss, c: list.coach, kind };
   if (S.tab === 'practice') return answered(result);
   const count = () => { t.n++; t.lost += loss; if (loss < 1) t.good++; x.lost += loss; x.moves++; if (loss > (x.worst?.loss || 1)) x.worst = { loss, text: `You chose: ${mine.title}. Better: ${best.title}.` }; };
+  if (mine.odds && S.set.coach !== 'off') { // going out always gets a second look
+    const d = mine.odds.diff, ruleOk = list.coach.mayGoOut(mine.end), stay = list.find(o => o.wait), head = d > 1.5 ? 'Good time to go out' : d < -1.5 ? 'Too early to go out' : 'Going out is a toss-up';
+    ask = { ...result, best: d >= 0 ? mine : stay, yes: 'Go out', no: 'Not yet', good: d > 1.5, go: () => { count(); go(); } }; ask.html = `<h2>${head}</h2><ul><li><b>Go out</b><span>${outText(mine)}${outMath(list.coach, mine)}</span></li><li><b>Wait</b><span>${stay.title}. You\u2019d score about ${num(Math.round(mine.odds.wait))} on average.</span></li></ul><p class="soft">${Math.abs(d) < 1.5 ? 'Both come out about the same.' : `${d > 0 ? 'Going out' : 'Waiting'} is better by about ${points(round(Math.abs(d)))}, counting what it does to the others\u2019 scores too, from ${mine.odds.n} quick simulations.`}${ruleOk !== d > 0 && Math.abs(d) >= 1.5 ? ` The rule of thumb says ${ruleOk ? 'go' : 'wait'}, but it\u2019s only a quick guide.` : ''}</p>`; return draw();
+  }
   if (S.set.coach === 'stop' && loss >= STOP) { ask = { ...result, go: () => { count(); go(); } }; ask.html = verdict(result, `That gives up about ${points(round(loss))}`); return draw(); }
   count(); x.note = S.set.coach === 'off' ? '' : loss >= STOP ? verdict(result, `That gave up about ${points(round(loss))}`) : loss >= 1 ? `<h2>Close call</h2><p>${best.title} was slightly better, by about a point.</p>` : list.length > 1 && list[1].saved < best.saved - STOP ? `<h2>Good move</h2><p>${explain(best, list.coach)}</p>` : '';
   x.tone = loss >= STOP ? 'bad' : loss < 1 ? 'good' : ''; go();
@@ -562,7 +587,8 @@ function endRound() {
 
 // ---- practice ----
 const KINDS = { mixed: 'Mixed', close: 'Close calls', take: 'Take or draw', place: 'First swap', second: 'Second swap', end: 'Near the end' };
-function nextQuestion() {
+function nextQuestion() { quick = true; try { findQuestion(); } finally { quick = false; } draw(); }
+function findQuestion() {
   const kind = S.kind; let q = null;
   for (let tries = 0; tries < 600 && !q; tries++) {
     const g = Rules.deal(3, 0), stop = 3 + Math.floor(Math.random() * 55); while (!g.over && g.turns < stop) playTurn(g, 1.5); if (g.over) continue;
@@ -570,13 +596,13 @@ function nextQuestion() {
     const k = g.turn, r = a => [...a.slice(k), ...a.slice(0, k)]; g.boards = r(g.boards); g.turn = 0; if (g.ender >= 0) g.ender = (g.ender - k + 3) % 3; // you sit first
     const phase = KINDS[kind] && ['take', 'place', 'second'].includes(kind) ? kind : ['take', 'place', 'second', 'second'][Math.floor(Math.random() * 4)], x = { g, phase, hand: null, from: -1, taken: false, done: false, note: '' };
     if (phase !== 'take') { x.hand = Rules.draw(g); if (phase === 'second') { const s = new Coach(g).place(x.hand); if (s < 0) continue; x.first = x.hand; x.hand = Rules.replace(g, s, x.hand); x.from = s; if (Rules.findSet(g.boards[0].see)) continue; } }
-    const was = S.quiz; S.quiz = x; const l = choices(); S.quiz = was; const best = l[0], sort = o => typeof o.key === 'string' ? o.key : o.key === x.from ? 'back' : g.boards[0].see[o.key] === HIDDEN ? 'hidden' + Coach.partners(g.boards[0].see, o.key, x.hand).length : 's' + o.key;
+    if (kind === 'close' && new Coach(g).closing) continue; const was = S.quiz; S.quiz = x; const l = choices(); S.quiz = was; const best = l[0], sort = o => typeof o.key === 'string' ? o.key : o.key === x.from ? 'back' : g.boards[0].see[o.key] === HIDDEN ? 'hidden' + Coach.partners(g.boards[0].see, o.key, x.hand).length : 's' + o.key;
     const other = l.find(o => !o.risky && sort(o) !== sort(best)); if (!other) continue; const gap = best.saved - other.saved;
     if (kind === 'close') { if (gap < .8 || gap > 3) continue; x.pair = Math.random() < .5 ? [best.key, other.key] : [other.key, best.key]; }
     else if (gap < 1.2 || (phase === 'place' && best.saved > 13 && sort(best) === 'hidden0' && Math.random() < .85)) continue;
     q = x;
   }
-  S.quiz = q; ask = null; draw();
+  S.quiz = q; ask = null;
 }
 function answered(r) {
   const x = S.quiz, t = S.tally.quiz || (S.tally.quiz = { n: 0, good: 0, lost: 0, streak: 0, top: 0 }), ok = r.loss < 1; if (x.pair && !x.pair.includes(r.mine.key)) return;
@@ -613,8 +639,8 @@ function draw() {
   $('table').innerHTML = pile('deck', 'Deck', face(HIDDEN), ph === 'take' && can('draw'), best === 'draw', 'Draw from the deck') + pile('discard', x.taken && ph === 'place' ? 'Put it back' : 'Discard', face(top), (ph === 'take' && can('take')) || (throwOk && can('discard')), best === 'take' || best === 'discard', ph === 'take' ? `Take the ${top} from the discard pile` : 'Discard your card') + `<div class="pile">${face(mine && x.hand !== null ? x.hand : undefined)}<span>In your hand</span></div>`;
   $('mySum').textContent = `${num(Rules.points(me))} showing, ${Rules.hidden(me)} hidden`; $('mine').className = mine && !idle ? 'on' : ''; drawBoard(x, !idle && mine && throwOk);
 
-  const say = $('say'); say.className = ask ? 'bad' : x.note ? x.tone || '' : ''; let h = '', top1 = '', top2 = '';
-  if (ask) h = ask.html + `<div class="row"><button class="main" data-do="change">Change my move</button><button data-do="anyway">Do it anyway</button></div><button data-do="tip">See an example of this</button>`;
+  const say = $('say'); say.className = ask ? ask.good ? 'good' : 'bad' : x.note ? x.tone || '' : ''; let h = '', top1 = '', top2 = '';
+  if (ask) h = ask.html + `<div class="row"><button class="${ask.good ? '' : 'main'}" data-do="change">${ask.no || 'Change my move'}</button><button class="${ask.good ? 'main' : ''}" data-do="anyway">${ask.yes || 'Do it anyway'}</button></div><button data-do="tip">See an example of this</button>`;
   else if (play && ph === 'over') {
     const low = Math.min(...x.totals), won = x.totals[0] === low;
     h = `<h2>${x.finished ? won ? 'You won the game' : `${x.names[x.totals.indexOf(low)]} won the game` : g.score[0] === Math.min(...g.score) ? 'You won the round' : `${x.names[g.score.indexOf(Math.min(...g.score))]} won the round`}</h2><table><thead><tr><th>Player</th><th>Round</th><th>Total</th></tr></thead><tbody>${x.names.map((n, p) => `<tr><td>${n}${g.ender === p ? ' (went out)' : ''}</td><td>${num(g.score[p])}${g.score[p] !== g.raw[p] ? ' doubled' : ''}</td><td>${num(x.totals[p])}</td></tr>`).join('')}</tbody></table><p>Your choices gave up about ${points(round(x.lost))} this round, across ${x.moves} decisions.</p>${x.worst ? `<p class="soft"><b>Biggest one (${round(x.worst.loss)}):</b> ${x.worst.text}</p>` : ''}<button class="main" data-do="${x.finished ? 'new' : 'round'}">${x.finished ? 'Play again' : 'Next round'}</button>`;
@@ -628,7 +654,7 @@ function draw() {
     top2 = x.done ? 'The best choice is outlined in green.' : (want ? how + last : '') + (!play && ph === 'second' ? ` You drew ${an(x.first)} and put it at ${place(x.from)}.` : '');
     if (play && x.say && (ph === 'take' || ph === 'wait' && g.turn)) top2 = x.say + (ph === 'take' && !x.say.includes('last turn') ? last : '');
   }
-  if (ask) { top1 = 'Are you sure?'; top2 = 'The better move is outlined in green, yours in red.'; } else if (ph === 'over') { top1 = 'Round over'; top2 = 'The scores are below.'; } else if (ph === 'slide') { top1 = 'You made a set'; top2 = 'Pick how the rest slide, below.'; }
+  if (ask) { top1 = ask.yes ? 'Go out?' : 'Are you sure?'; top2 = ask.yes ? 'This is your last hidden card.' : 'The better move is outlined in green, yours in red.'; } else if (ph === 'over') { top1 = 'Round over'; top2 = 'The scores are below.'; } else if (ph === 'slide') { top1 = 'You made a set'; top2 = 'Pick how the rest slide, below.'; }
   $('prompt').innerHTML = `<h2>${top1}</h2><p class="soft">${top2}</p>`; say.hidden = !h; say.className = ph === 'slide' || ph === 'over' ? '' : say.className;
   say.innerHTML = h; const low = !!(ask || x.done || ph === 'slide' || ph === 'over'); if (low !== lowered) { lowered = low; (low ? say : $('prompt')).scrollIntoView({ block: low && innerWidth < 900 ? 'end' : 'nearest', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); }
 }
@@ -638,7 +664,7 @@ function hint() { const x = S.play, l = choices(), b = l[0]; x.tip = b.key; x.no
 function tipFor(best, mine, c, kind, x) { // the lesson that fits this decision
   const see = c.see, i = best.slot, v = kind === 'take' ? c.top : x.hand, sets = o => o && typeof o.key === 'number' && Coach.completes(see, o.key, v);
   if (mine?.risky) return 'out'; if (sets(mine) && v < 0) return 'neg'; if (kind === 'take') return best.key === 'draw' ? 'low' : c.last ? 'final' : Coach.completes(see, i, v) ? 'set' : 'pair';
-  if (kind === 'place') { if (best.key === 'discard') return 'pass'; if (sets(best)) return 'set'; if (c.last) return 'final'; if (see[i] !== HIDDEN) return 'free'; return Coach.partners(see, i, v).length ? 'pair' : c.hiddenN > 6 ? 'cover' : 'uncover'; }
+  if (kind === 'place') { if (best.key === 'discard') return 'pass'; if (sets(best)) return 'set'; if (c.last) return 'final'; if (see[i] !== HIDDEN) return 'free'; return Coach.partners(see, i, v).length ? 'pair' : c.hiddenN > 5 ? 'cover' : 'uncover'; }
   return best.key === x.from ? 'back' : sets(best) ? 'free' : c.last ? 'final' : best.key !== 'discard' && see[i] === HIDDEN ? 'cover' : 'uncover';
 }
 function openTip() { const x = cur(), r = ask || x.judged; let id; if (r) id = r.tip || tipFor(r.best, r.mine, r.c, r.kind, x); else { const l = choices(); id = tipFor(l[0], null, l.coach, x.phase, x); } S.back = S.tab; held = ask; S.tip = { id, step: 0, pick: null }; go('tips'); $('lesson').scrollIntoView({ block: 'start' }); }

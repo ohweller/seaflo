@@ -144,7 +144,7 @@ body.walking #tips>div:nth-of-type(4),body.walking #tips>div>section,body.walkin
 body.walking #lesson{gap:14px}body.walking #lesson .row .main:disabled{opacity:.4}.pickWalk{display:grid;gap:12px}.pickWalk button{display:grid;gap:5px;text-align:left;padding:18px;border-radius:16px;background:var(--felt)}.pickWalk button:first-child{background:var(--sun);color:var(--sunink)}.pickWalk b{font:600 22px/1.1 Fredoka,sans-serif}.pickWalk span{font-weight:600}
 .simPiles{display:flex;justify-content:center;gap:16px}.simPiles>*{display:grid;justify-items:center;gap:6px;background:none;padding:4px;font-size:14px;font-weight:700;color:var(--soft)}.simPiles .c{width:58px;height:66px;font-size:28px}.simPiles button:not(:disabled) .c{outline:3px solid var(--sun);outline-offset:1px}.simPiles button:disabled{opacity:1}
 #lesson .tb .ask .c{outline:2px solid var(--sun);outline-offset:-1px}#lesson .text{display:grid;gap:8px}#lesson .text p{font-weight:500}
-.sum{display:block;margin-top:5px;font-size:15px;font-weight:700;color:var(--sun);line-height:1.35}.sum i{font-style:normal;font-weight:600;color:var(--soft)}#tips .plain{margin:6px 0 0;padding-left:22px;display:grid;gap:4px}
+.sum{display:block;margin-top:5px;font-size:15px;font-weight:700;color:var(--sun);line-height:1.35}.sum i{font-style:normal;font-weight:600;color:var(--soft)}#say .soft+.row{margin-top:2px}#tips .plain{margin:6px 0 0;padding-left:22px;display:grid;gap:4px}
 @media(min-width:900px){body.walking #lesson .tb{max-width:440px;margin-inline:auto}body.walking #lesson .axes{max-width:460px;margin-inline:auto}body.walking #lesson .tb .c{aspect-ratio:auto;height:54px}}
 #lesson ul{margin:0;padding-left:20px;display:grid;gap:6px}
 #backBar:not([hidden])~div #lesson{scroll-margin-top:68px}
@@ -164,18 +164,17 @@ body.walking #lesson{gap:14px}body.walking #lesson .row .main:disabled{opacity:.
   <div>
     <section><h2>Five rules</h2><ol>
       <li><b>Look for sets, then pairs,</b> with both swaps. Never finish a set of negatives. <button data-tip="free">Example</button></li>
-      <li><b>More than 6 hidden:</b> flip hidden cards with both swaps. <button data-tip="cover">Example</button></li>
-      <li><b>6 or fewer hidden:</b> flip one first, then put what comes out on your highest card. <button data-tip="uncover">Example</button></li>
+      <li><b>More than 5 hidden:</b> flip hidden cards with both swaps. <button data-tip="cover">Example</button></li>
+      <li><b>5 or fewer hidden:</b> flip one first, then put what comes out on your highest card. <button data-tip="uncover">Example</button></li>
       <li><b>Take the discard</b> only if it’s 1 or lower, or it makes a match. <button data-tip="low">Example</button></li>
       <li><b>Go out</b> at 20 or less, if you’d still be 5 ahead after everyone drops their highest card. <button data-tip="out">Example</button></li></ol></section>
     <div id="lesson"></div>
   </div>
   <div>
-    <section><h2>The quick order</h2><p>For your first card, stop at the first one that fits:</p><ol class="plain"><li>Finish a set.</li><li>Make a pair on a hidden card.</li><li>Flip a hidden card.</li><li>Replace your highest card.</li></ol>
-      <p style="margin-top:8px"><b>Do the sum instead when:</b></p><ul class="plain"><li>moving one of your face-up cards would finish a set somewhere else</li><li>your match is a split pair (9 _ 9)</li><li>the set you’d finish is only 1s, 2s or 3s</li></ul>
-      <p class="soft">On thousands of simulated hands, this order was within a point of the computer’s first move 9 times out of 10.</p></section>
-    <section><h2>The sum</h2><p>It asks one thing: <b>how many points does this move get rid of?</b></p><p style="margin-top:6px"><b>The spot − your card + a pair you make − a pair you break.</b> Do it for both swaps and add them. The biggest total wins. When you play with tips, the coach writes it out for you.</p>
-      <table><thead><tr><th>Spot you replace</th><th>First swap</th><th>Second swap</th></tr></thead><tbody><tr><td>Face-up card</td><td>its number</td><td>its number</td></tr><tr><td>Hidden, more than 6 left</td><td>20</td><td>13</td></tr><tr><td>Hidden, 6 or fewer left</td><td>13</td><td>5</td></tr></tbody></table>
+    <section><h2>First card: use this order</h2><p>Stop at the first one that fits:</p><ol class="plain"><li><b>Finish a set.</b></li><li><b>Free a card that finishes a set.</b> Put your card where that face-up card is, then move it to finish the set.</li><li><b>Flip a hidden card next to the same number.</b> Best if they touch. One apart (9 _ 9) still counts.</li><li><b>Flip any hidden card.</b></li><li><b>Replace your highest card,</b> but don’t break up a pair.</li></ol></section>
+    <section><h2>Second card: do the sum</h2><p>This is where the sum matters. Check every spot before you discard.</p><p class="soft" style="margin-top:6px">In 6,000 simulated 3-player games against casual players, this order plus the sum for the second card won 82%, the same as doing the sum every time. The order alone won 70%.</p></section>
+    <section><h2>The sum</h2><p>It asks one thing: <b>how many points does this move get rid of?</b></p><p style="margin-top:6px"><b>The spot − your card + a pair you make − a pair you break.</b> The biggest number wins. When you play with tips, the coach writes it out for you.</p>
+      <table><thead><tr><th>Spot you replace</th><th>First swap</th><th>Second swap</th></tr></thead><tbody><tr><td>Face-up card</td><td>its number</td><td>its number</td></tr><tr><td>Hidden, more than 5 left</td><td>20</td><td>13</td></tr><tr><td>Hidden, 5 or fewer left</td><td>13</td><td>5</td></tr></tbody></table>
       <table><thead><tr><th>Match</th><th>Worth</th><th>With 9s</th></tr></thead><tbody><tr><td>Three in line</td><td>the spot, plus twice your card</td><td>spot + 18</td></tr><tr><td>Touching pair (9 9)</td><td>two-thirds of the number</td><td>6</td></tr><tr><td>Split pair (9 _ 9)</td><td>one-third of the number</td><td>3</td></tr></tbody></table>
       <p class="soft">A pair only counts if a third card could still fit. Being off by a point or two is fine.</p></section>
     <section><h2>Going out</h2><p>To guess an opponent’s score, add up what they show, add 5 for each hidden card, and take off their highest card. Go out only if you’d have 20 or less and be more than 5 ahead of everyone. Otherwise your score may double.</p></section>
