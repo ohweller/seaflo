@@ -123,11 +123,21 @@ function flip(p, list) { // turns over someone's starting cards (on the host, or
 }
 async function begin() {
   const my = ++run, x = S.game, g = x.g; save(); if (g.over) return endRound(my); if (choosing().length) return choose(); picks = []; Rules.begin(g); const last = g.ender >= 0, p = g.turn; if (!g.turns && !x.turn) V.sub = '';
-  if (mine(p)) { const t = x.turn; busy = false; x.turn = t || { phase: 'take' }; if (!t && g.puff) { const v = Rules.sting(g); x.turn = { phase: 'place', hand: v, taken: true, forced: true }; tell(ME, [snap({ do: 'take', card: v, forced: true })]); } if (x.turn.phase === 'sets') return sets(my); return prompt(); }
+  if (mine(p)) { const t = x.turn; busy = false; x.turn = t || { phase: 'take' }; if (!t && g.puff) { const v = Rules.sting(g); x.turn = { phase: 'place', hand: v, taken: true, forced: true }; tell(ME, [snap({ do: 'take', card: v, forced: true })]); } nudge(); if (x.turn.phase === 'sets') return sets(my); return prompt(); }
   const bot = x.levels[p]; busy = true; sync({ hand: x.turn?.hand ?? null, phase: 'wait', msg: `${x.names[p]} is playing`, sub: V.sub || '' });
   if (!bot && net()?.host && net().away.includes(p)) { V.msg = `${x.names[p]} is away`; V.sub = ''; V.button = `<div class="two"><button data-do="cover">Play this turn</button><button data-do="stand">Bot takes over</button></div>`; show(); }
   if (!bot || (x.online && !net()?.host)) return; await wait(x.names.length > 4 ? 200 : 350); if (my === run) botTurn(my);
 }
+let nudged = '', unseen = false, nudgeEnd = 0; const TITLE = document.title;
+function nudge() { // rooms of three or more: a banner when it comes round to me, once per turn
+  const x = S.game, g = x.g, k = [x.key, x.round, g.turns].join(); if (!x.online || x.names.length < 3 || k === nudged || $('game').hidden) return; nudged = k;
+  try { navigator.vibrate?.([80, 60, 80]); } catch { } if (document.hidden) { unseen = true; document.title = 'Your turn! ' + TITLE; } else banner();
+}
+function banner() {
+  const e = $('turn'); clearTimeout(nudgeEnd); try { e.hidePopover?.(); } catch { } e.textContent = S.game.g.ender >= 0 && SETUP.last === 1 ? 'Your last turn!' : 'Your turn!'; e.hidden = false; try { e.showPopover?.(); } catch { } // as a popover it also sits above an open window
+  nudgeEnd = setTimeout(() => { try { e.hidePopover?.(); } catch { } e.hidden = true; }, 1700);
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) return; document.title = TITLE; if (unseen && S.game && !$('game').hidden && V.turn === ME && S.game.turn) banner(); unseen = false; });
 const age = x => (x.e || 0) * 1e6 + (x.v || 0);
 const truth = () => queue.length ? queue[queue.length - 1].x : S.game; // the newest state, even if still being shown
 function heard(m) { // a friend's (or the host's bot's) moves arrive here
