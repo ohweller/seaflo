@@ -6,18 +6,20 @@ let peer = null, conns = [], host = null, room = null, lobby = [], code = '', be
 const me = () => { let i = null; try { i = localStorage.getItem('lowbehold-me') || Math.random().toString(36).slice(2); localStorage.setItem('lowbehold-me', i); } catch {} return i || (self._me ||= Math.random().toString(36).slice(2)); };
 const myName = () => { try { return clean(localStorage.getItem('lowbehold-name')); } catch { return ''; } }, setName = n => { try { localStorage.setItem('lowbehold-name', n); } catch {} };
 const put = (c, m) => { try { if (c?.open) c.send(JSON.stringify(m)); } catch {} }, all = (m, but) => conns.forEach(c => c !== but && put(c, m));
-const read = raw => { try { const m = typeof raw === 'string' && raw.length < 2e5 && !/[<>&]/.test(raw) ? JSON.parse(raw) : null; return m && typeof m === 'object' ? m : null; } catch { return null; } }; // friends' data is never trusted as page code
+const read = raw => { try { const m = typeof raw === 'string' && raw.length < 2e5 && !/[<>&]|\\u00(3c|3e|26)/i.test(raw) ? JSON.parse(raw) : null; return m && typeof m === 'object' ? m : null; } catch { return null; } }; // friends' data is never trusted as page code
 const list = (v, n, f = Number.isFinite) => Array.isArray(v) && (n === undefined || v.length === n) && v.every(f), whole = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
 function sound(x) { // is this really a game? anything else could freeze or break the table
   const s = x?.setup, g = x?.g, n = x?.names?.length; if (!s || !g || !whole(n, 2, 8) || !whole(s.rows, 2, 6) || !whole(s.cols, 4, 8) || !whole(s.flips, 0, 6) || ![1, 2].includes(s.swaps) || ![3, 4].includes(s.set) || !['both', 'rows', 'cols'].includes(s.match) || ![1, 2].includes(s.last) || !Number.isFinite(s.target)) return false;
-  const size = s.rows * s.cols, card = v => whole(v, -2, 12); if (typeof x.key !== 'string' || !whole(x.v, 0, 9e5) || !whole(x.e || 0, 0, 9e5) || !whole(x.host || 0, 0, n - 1) || !list(x.names, n, v => typeof v === 'string') || !list(x.totals, n) || !list(x.levels, n, l => l === null || Object.hasOwn(T.LEVELS, l)) || !list(x.ids, n, i => i === null || typeof i === 'string')) return false;
+  const size = s.rows * s.cols, card = v => whole(v, -2, 12); if (typeof x.key !== 'string' || !whole(x.v, 0, 9e5) || !whole(x.e || 0, 0, 9e5) || !whole(x.host || 0, 0, n - 1) || !whole(x.n || 0, 0, 9e5) || !whole(x.round, 0, 9e5) || !whole(x.starter, 0, n - 1) || !list(x.names, n, v => typeof v === 'string') || !list(x.totals, n) || !list(x.levels, n, l => l === null || Object.hasOwn(T.LEVELS, l)) || !list(x.ids, n, i => i === null || typeof i === 'string')) return false;
   if (!list(g.boards, n, b => list(b?.card, size) && list(b.see, size, v => card(v) || v === 20 || v === 30) && list(b.id, size)) || !list(g.deck, undefined, card) || !list(g.pile, undefined, card) || !whole(g.turn, 0, n - 1) || !whole(g.ender, -1, n - 1) || (g.over && (!list(g.score, n) || !list(g.raw, n)))) return false;
   const t = x.turn, maybe = f => v => v === undefined || v === null || f(v), flags = v => Array.isArray(v) && v.length <= n; // the fun twists and the round graph
   if (!['depth', 'charges', 'puffer', 'puffs', 'crab', 'whirl', 'catch', 'dive', 'ring'].every(k => maybe(v => whole(v, 0, 12))(s[k])) || (t && (!['take', 'place', 'second', 'sets', 'dive'].includes(t.phase) || !maybe(card)(t.hand))) || !maybe(v => list(v, undefined, r => list(r, n)))(x.past) || !maybe(v => list(v, undefined, r => list(r, n, c => list(c, 2))))(g.track)) return false;
   if (![g.extra, g.crab, g.grabbed, g.sets, g.charged, g.stung].every(maybe(flags)) || !maybe(v => whole(v, 0, n * 12 + 1))(g.count) || !maybe(v => whole(v, 0, n - 1))(g.by) || !maybe(v => list([].concat(v), undefined, card))(g.free)) return false;
   x.names = x.names.map(clean); return true;
 }
-const film = f => list(f, undefined, s => s && typeof s === 'object') && f.length < 60, seats = v => Array.isArray(v) ? v.filter(p => whole(p, 0, 7)) : [];
+const film = f => list(f, undefined, s => s && typeof s === 'object' && Object.entries(s).every(([k, v]) => k === 'do' ? typeof v === 'string' : [].concat(v).flat(3).every(q => q === null || typeof q === 'number' || typeof q === 'boolean'))) && f.length < 60, // steps are numbers only: they are drawn on the page
+  keepSeats = (x, to) => Object.assign(to, { setup: x.setup, names: x.names, levels: x.levels, ids: x.ids, host: x.host }), // who sits where is the host's to say
+  seats = v => Array.isArray(v) ? v.filter(p => whole(p, 0, 7)) : [];
 const safe = f => raw => { const m = read(raw); if (!m || m.x && !sound(m.x) || m.film && !film(m.film)) return; try { f(m); } catch (e) { console.log('ignored a bad message', e.message); } };
 const awake = async () => { try { lock?.release?.(); lock = await navigator.wakeLock?.request('screen'); } catch {} };
 
@@ -54,21 +56,22 @@ function openRoom(want, again) { // again: 'lobby' or 'game' when the room alrea
       c.seen = Date.now(); if (m.t === 'hi') hello(c, m);
       else if (m.t === 'pong') c.rtt = Date.now() - m.at;
       else if (m.t === 'pick') { const seat = S().game?.ids?.indexOf(c.who); if (seat >= 0 && Array.isArray(m.is) && !$('game').hidden) T.flip(seat, m.is.filter(Number.isInteger).slice(0, 48)); }
-      else if (m.t === 'play') { const x = T.truth(), seat = x?.ids?.indexOf(c.who); if (!(seat >= 0) || !m.x?.g) return; if (m.p === seat && x.g.turn === seat && Array.isArray(m.film) && m.x.key === x.key && T.age(m.x) === T.age(x) + 1 && T.heard(m)) all(m, c); else put(c, { t: 'start', x, seat, back: true, force: true }); }
+      else if (m.t === 'play') { const x = T.truth(), seat = x?.ids?.indexOf(c.who); if (!(seat >= 0) || !m.x?.g) return; if (m.p === seat && x.g.turn === seat && Array.isArray(m.film) && m.x.key === x.key && T.age(m.x) === T.age(x) + 1 && T.heard({ ...m, x: keepSeats(x, m.x) })) all(m, c); else put(c, { t: 'start', x, seat, back: true, force: true }); }
     }));
   });
   beats();
 }
 function hello(c, m, n = 0) { // someone connects, comes back, or asks for a seat
   if (!Net.host || !c.open) return; c.who = String(m.id).slice(0, 40); const twin = conns.find(o => o !== c && o.who === c.who); if (twin) { put(twin, { t: 'no', why: 'This game is open in another tab or window.', twin: true }); conns = conns.filter(o => o !== twin); setTimeout(() => twin.close(), 500); } if (!conns.includes(c)) conns.push(c);
-  const x = T.truth(), on = x?.online && !$('game').hidden, later = () => n < 100 && setTimeout(() => conns.includes(c) && hello(c, m, n + 1), 250); let seat = on ? x.ids.indexOf(c.who) : -1; if (seat === T.me) seat = -1;
-  if (seat >= 0 && x.levels[seat]) { if (T.playing || x.g.turn === seat && !x.g.over) return later(); x.levels[seat] = null; T.tell(seat, []); T.show(); m.x = null; } // the bot gives the seat back after its turn
+  let x = T.truth(); if (x?.online && !$('game').hidden && m.x && m.x.key !== x.key && (m.x.n || 0) > (x.n || 0) && m.x.ids.includes(me()) && m.x.ids.includes(c.who)) { const seat = m.x.ids.indexOf(me()); x = m.x; x.host = seat; x.e = (x.e || 0) + 1; x.v++; m.x = null; T.enter(x, seat); Net.start(x); } // they started a new game while I was gone
+  const on = x?.online && !$('game').hidden, later = () => n < 100 && setTimeout(() => conns.includes(c) && hello(c, m, n + 1), 250); let seat = on ? x.ids.indexOf(c.who) : -1; if (seat === T.me) seat = -1;
+  if (seat >= 0 && x.levels[seat]) { if (T.playing || x.g.turn === seat && !x.g.over) return later(); x.levels[seat] = null; T.tell(seat, []); T.show(); m.x = null; m.lost = true; } // the bot gives the seat back after its turn
   if (on && seat < 0) { // a new device: let them pick up a free seat
     const free = x.names.map((nm, p) => ({ p, nm, bot: !!x.levels[p] })).filter(q => q.p !== T.me && (q.bot || !conns.some(o => o !== c && o.open && o.who === x.ids[q.p]))), q = free.find(q => q.p === m.seat);
     if (!q) return put(c, { t: 'seats', free, gone: m.seat !== undefined }); if (T.playing || q.bot && x.g.turn === q.p && !x.g.over) return later(); x.ids[q.p] = c.who; if (q.bot) { x.levels[q.p] = null; x.names[q.p] = clean(m.name) || q.nm; } seat = q.p; T.tell(seat, []); T.show(); m.x = null;
   }
   if (seat >= 0) {
-    if (m.x && m.x.key === x.key && T.age(m.x) > T.age(x)) { const x2 = m.x; if ((x2.host || 0) !== T.me) { x2.e = (x2.e || 0) + 1; x2.host = T.me; } if (T.heard({ p: seat, film: [], x: x2 })) all({ t: 'play', p: seat, film: [], x: x2 }); } // they moved while cut off, or played on under another host
+    if (m.x && m.x.key === x.key && T.age(m.x) > T.age(x)) { const x2 = m.x; if ((x2.host || 0) !== T.me) { x2.e = (x2.e || 0) + 1; x2.host = T.me; } else if (JSON.stringify([x2.ids, x2.levels]) !== JSON.stringify([x.ids, x.levels])) { keepSeats(x, x2); x2.v++; } if (T.heard({ p: seat, film: [], x: x2 })) all({ t: 'play', p: seat, film: [], x: x2 }); } // they moved while cut off, or played on under another host
     else put(c, { t: 'start', x, seat, back: true, force: !!m.lost || !!m.x && JSON.stringify(m.x.g) !== JSON.stringify(x.g) });
     put(c, { t: 'away', a: Net.away }); return whoIsAway();
   }
@@ -85,7 +88,7 @@ function go() { S().rooms && delete S().rooms[code]; S().room = { code, host: tr
 // ---- joining ----
 let tries = 0, lost = 0; // lost: when I last had the host
 function join(c, quiet) {
-  code = clean(c).toUpperCase(); Net.leave(); Net.on = true; Net.host = false; seating = ''; tries = 0; lost = Date.now(); awake(); if (!quiet) T.dialog(`<h2 id="dlgT">Joining ${code}\u2026</h2><button data-net="quit">Cancel</button>`); dial(); beats();
+  code = clean(c).toUpperCase(); Net.leave(); Net.on = true; Net.host = false; seating = ''; claim = undefined; tries = 0; lost = Date.now(); awake(); if (!quiet) T.dialog(`<h2 id="dlgT">Joining ${code}\u2026</h2><button data-net="quit">Cancel</button>`); dial(); beats();
 }
 function dial() {
   if (!Net.on || Net.host) return; tries++; room = null; peer?.destroy(); const p = peer = new Peer(OPTS);
@@ -94,7 +97,7 @@ function dial() {
     c.on('data', safe(m => { if (peer !== p) return; c.seen = lost = Date.now(); tries = 0;
       if (m.t === 'seats') { if (m.gone) claim = undefined; if (claim !== undefined) return; const f = Array.isArray(m.free) ? m.free : [], sig = JSON.stringify(f); if (seating === sig && $('dlg').open) return; seating = sig; return T.dialog(`<h2 id="dlgT">Room ${code} is playing</h2><p>${f.length ? 'Which seat is yours? Pick a bot to join as a new player.' : 'Every seat is taken right now.'}</p>${f.map(q => `<button data-net="seat" data-p="${+q.p}">${q.bot ? `Take over from ${clean(q.nm)} (bot)` : `I\u2019m ${clean(q.nm)}`}</button>`).join('')}<button data-net="quit">Cancel</button>`); }
       if (m.t === 'lobby') { S().room = { code, host: false, lobby: true, at: Date.now() }; T.save(); T.dialog(`<h2 id="dlgT">You\u2019re in room ${code}</h2>${m.names.map(n => `<div class="who"><b>${clean(n)}</b></div>`).join('')}${(Array.isArray(m.bots) ? m.bots : []).map(q => `<div class="who"><b>${clean(q[0])}</b><span>${clean(q[1])} bot</span></div>`).join('')}<p style="margin-top:12px"><b>Waiting for ${clean(m.names[0])} to start.</b></p><button data-net="quit">Leave</button>`); }
-      else if (m.t === 'start' && m.x?.g) { S().room = { code, host: false }; claim = undefined; seating = ''; const x = S().game; if (m.back && !m.force && x?.key === m.x.key && T.age(x) === T.age(m.x) && !$('game').hidden) return x.g.over && !$('dlg').open ? T.begin() : T.show(); T.enter(m.x, m.seat); }
+      else if (m.t === 'start' && m.x?.g) { S().room = { code, host: false }; claim = undefined; seating = ''; const x = S().game; if (m.back && !m.force && x?.key === m.x.key && T.age(x) >= T.age(m.x) && !$('game').hidden) return x.g.over && !$('dlg').open ? T.begin() : T.show(); T.enter(m.x, m.seat); }
       else if (m.t === 'play' && m.x?.g) T.heard(m); else if (m.t === 'away') { Net.away = seats(m.a); refresh(); }
       else if (m.t === 'beat') { put(c, { t: 'pong', at: m.at }); if (m.key) { const was = Net.slow.join(); Net.slow = seats(m.slow); status(Net.slow.includes(S().game?.ids?.indexOf(me())) ? 'Slow connection' : ''); if (was !== Net.slow.join() && !$('game').hidden) T.show(); if (T.picks.length) Net.picks(T.picks); behind(m, c); } }
       else if (m.t === 'no') { const c = code; Net.leave(); if (m.twin && !$('game').hidden) return T.dialog(`<h2 id="dlgT">Open somewhere else</h2><p>This game is open in another tab or window.</p><button class="main" data-net="here" data-c="${c}">Play here instead</button>`); T.dialog(`<h2 id="dlgT">Can\u2019t join</h2><p>${clean(m.why)}</p><button class="main" data-net="friends">Try another room</button>`); } }));
@@ -113,9 +116,9 @@ function behind(m, c) { // a guest whose table hasn't kept up for a while asks f
 function beats() { // notice lost connections and reconnect
   clearInterval(beat); beat = setInterval(() => {
     const now = Date.now(); if (Net.host) { if (peer?.destroyed) return openRoom(code, $('game').hidden ? 'lobby' : 'game'); const x = $('game').hidden ? null : T.truth(); const late = x ? conns.filter(c => c.rtt > 700 || now - c.seen > 6500).map(c => x.ids.indexOf(c.who)).filter(p => p >= 0) : []; if (late.join() !== Net.slow.join()) { Net.slow = late; if (x && !T.playing) T.show(); } all({ t: 'beat', at: now, key: x?.key, v: x && T.age(x), slow: late }); if (x && x !== S().game) { if (slow.v !== S().game.v) slow = { v: S().game.v, at: now }; else if (now - slow.at > 9000) { console.log('host catching up', JSON.stringify(T.why())); T.enter(x, mySeat()); } } conns.filter(c => now - c.seen > 14000).forEach(drop); return whoIsAway(); }
-    if (room?.open) put(room, { t: 'beat' }); if (seating && $('game').hidden) put(room, { t: 'hi', id: me(), name: myName() }); const last = room?.seen || 0; if ((!room?.open || now - last > 9000) && (!beats.at || now - beats.at > 12000)) { beats.at = now; if (!$('game').hidden) status('Reconnecting\u2026'); dial(); }
-    const x = S().game; if (!$('game').hidden && !document.hidden && x?.online) { // the host is gone: the next player in line runs the room
-      const line = x.ids.map((id, p) => id && p !== x.host ? p : -1).filter(p => p >= 0), turn = Math.max(0, line.indexOf(mySeat())); if (!room?.open && now - lost > 20000 + turn * 7000) { openRoom(code, 'game'); }
+    if (room?.open) put(room, { t: 'beat' }); if (seating && $('game').hidden) put(room, { t: 'hi', id: me(), name: myName(), seat: claim }); const last = room?.seen || 0; if ((!room?.open || now - last > 9000) && (!beats.at || now - beats.at > 12000)) { beats.at = now; if (!$('game').hidden) status('Reconnecting\u2026'); dial(); }
+    const x = S().game; if (!$('game').hidden && !document.hidden && x?.online) { // the host is gone: the next player in line runs the room (not someone whose seat was taken on another device)
+      const line = x.ids.map((id, p) => id && p !== x.host ? p : -1).filter(p => p >= 0), turn = Math.max(0, line.indexOf(mySeat())); if (!seating && !room?.open && now - lost > 20000 + turn * 7000) { openRoom(code, 'game'); }
     }
   }, 2000); beats.at = Date.now();
 }

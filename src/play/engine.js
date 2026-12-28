@@ -71,7 +71,7 @@ const Rules = {
   begin(g) { if (g.track?.length) return; Rules.tune(g); g.boards.forEach((_, p) => Rules.auto(g, p)); Rules.mark(g); }, // starting cards can already line up as a set
   // ---- fun twists ----
   auto(g, p) { let n = 0; for (let l; (l = Rules.findSet(g.boards[p].see)); n++) Rules.removeSet(g, p, l, false); return n; }, // removes sets without asking
-  mayCharge: g => !!SETUP.depth && (g.charged[g.turn] || 0) < SETUP.charges && !(g.count > 0) && g.ender < 0 && g.turns >= 5 * g.boards.length,
+  mayCharge: g => !!SETUP.depth && !g.puff && (g.charged[g.turn] || 0) < SETUP.charges && !(g.count > 0) && g.ender < 0 && g.turns >= 5 * g.boards.length,
   charge(g) { g.charged[g.turn] = (g.charged[g.turn] || 0) + 1; g.by = g.turn; g.count = SETUP.depth * g.boards.length + 1; }, // this turn, then everyone's last few
   final: g => g.ender >= 0 || (g.count > 0 && g.count <= g.boards.length), // is this the current player's last turn?
   mayCrab: g => (g.crab[g.turn] || 0) < SETUP.crab && !g.puff && g.boards[g.turn].see.some(v => v < HIDDEN) && g.boards.some((b, p) => p !== g.turn && !g.grabbed[p] && b.see.some(v => v < HIDDEN)),
@@ -90,7 +90,7 @@ const Rules = {
     if (g.count > 0 && --g.count === 0) { if (g.ender < 0) g.ender = g.by; return Rules.finish(g); } // everyone has had their last few turns, even if someone went out meanwhile
     if (g.ender < 0 && !Rules.hidden(g.boards[g.turn])) { g.ender = g.turn; g.left = g.boards.length * SETUP.last; }
     if ((g.ender >= 0 && --g.left <= 0) || g.turns > 120 * g.boards.length) return Rules.finish(g);
-    g.turn = (g.turn + 1) % g.boards.length;
+    g.turn = (g.turn + 1) % g.boards.length; if (g.boards[g.turn].see.every(v => v === EMPTY)) g.puff = false; // no cards left to put a pufferfish on
   },
   finish(g) {
     g.over = true; Rules.tune(g);

@@ -16,7 +16,7 @@ const mini = see => `<div class="mini" aria-hidden="true">${see.map(v => v === E
 
 // ---- state ----
 const fresh = () => ({ tab: 'play', set: { players: 3, level: 2.5, coach: 'stop', speed: 1300 }, play: null, quiz: null, kind: 'mixed', tally: {}, tip: { id: 'low', step: 0, pick: null }, learned: [], back: '' });
-let S = fresh(), timer = 0, lowered = false, held = null, ask = null; // ask: a move waiting for "do it anyway"
+let S = fresh(), timer = 0, lowered = '', held = null, ask = null; // ask: a move waiting for "do it anyway"
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
 const load = d => { try { const x = d && d.set ? d : JSON.parse(localStorage.getItem(KEY)); if (x && x.set) S = { ...fresh(), ...x }; } catch {} };
 const cur = () => S.tab === 'practice' ? S.quiz : S.play; // both have g, phase, hand, from, note
@@ -24,10 +24,10 @@ const cur = () => S.tab === 'practice' ? S.quiz : S.play; // both have g, phase,
 // ---- words ----
 const spot = (see, i) => see[i] === HIDDEN ? `the hidden card at ${place(i)}` : `the ${num(see[i])} at ${place(i)}`;
 function why(c, see, i, v) { // what putting v on slot i does
-  if (Coach.completes(see, i, v)) return v < 0 ? `finishes three ${num(v)}s, which throws away good points` : v ? `finishes three ${num(v)}s` : 'finishes three 0s, which gains nothing by itself';
+  if (Coach.completes(see, i, v)) return (v < 0 ? `finishes three ${num(v)}s, which throws away good points` : v ? `finishes three ${num(v)}s` : 'finishes three 0s, which gains nothing by itself') + (see[i] === HIDDEN && c.closing ? ' and ends the round' : '');
   const out = [], pal = Coach.partners(see, i, v), lost = Coach.partners(see, i, see[i]);
   if (pal.length && !c.last) out.push(pal.some(e => e.touching) ? `makes a pair of ${num(v)}s` : `sets up ${num(v)} _ ${num(v)}`);
-  if (see[i] === HIDDEN) out.push('turns over a hidden card'); else if (see[i] > v) out.push(`gets rid of ${an(see[i])}`); else if (see[i] < v) out.push(`adds ${points(v - see[i])}`);
+  if (see[i] === HIDDEN) out.push(c.closing ? 'turns over your last hidden card and ends the round' : 'turns over a hidden card'); else if (see[i] > v) out.push(`gets rid of ${an(see[i])}`); else if (see[i] < v) out.push(`adds ${points(v - see[i])}`);
   if (lost.length && !c.last) out.push(`breaks up your ${num(see[i])}s`);
   return out.join(' and ');
 }
@@ -44,7 +44,7 @@ function sum(o, c) { // the whole turn's sum for a choice, or null when there is
   const f = follow(c, o.slot, v); return !f || f.s < 0 ? a : (b => b.total > 0 ? { total: a.total + b.total, text: `${a.text}, then ${b.text}` } : a)(sumOne(f.d, f.q, f.s, f.out, true));
 }
 const sumLine = (o, c) => { const s = sum(o, c); return s ? `<small class="sum">Sum: ${s.text}${s.text === '0' ? '' : ` = <b>${num(s.total)}</b>`}</small>` : o.key === 'draw' ? `<small class="sum">Computer\u2019s average for a new card: saves about ${round(o.saved)}</small>` : ''; };
-const full = (o, c) => o.odds ? outText(o) + outMath(c, o) : explain(o, c) + (o.wait ? ` Playing on scores about ${num(Math.round(o.wait.wait))} on average.` : '') + sumLine(o, c);
+const full = (o, c) => o.odds ? `${outText(o)} ${outEdge(o)}` + outMath(o) : explain(o, c) + (o.wait ? ` Playing on scores about ${num(Math.round(o.wait.wait))} on average.${ruleNote(o.out)}` : '') + sumLine(o, c);
 function follow(c, i, v) { // where the card that comes out goes next: { q: the board then, d: its coach, s: the slot, out }
   const g = cur().g, b = g.boards[g.turn], out = b.see[i], q = [...b.see]; q[i] = v; let from = i, line = Rules.findSet(q);
   if (line) { const o = [false, true].map(d => Rules.slide([...q], line, d)), k = c.downFirst(o[0], o[1]) ? 1 : 0; q.splice(0, CARDS, ...o[k]); from = -1; if (Rules.findSet(q)) return null; }
@@ -56,22 +56,43 @@ function secondStep(c, i, v) { // the best follow-up after a first swap on a fac
 }
 
 // ---- going out: play both choices to the end many times, with the unseen cards dealt again each time ----
-let quick = false; const oddsFor = new Map();
+// The play-outs run in short slices while the player is still thinking, so a tap never waits for the whole batch.
+let quick = false, job = null, queued = null, since = 0, slicer = 0; const oddsFor = new Map(), PLENTY = 250; // job: the odds being worked out. queued: a tap waiting for them, since when
+const enough = j => j.n >= 60 || j.n >= 20 && (j.late || Math.abs(j.diff / j.n) > 2.5 * Math.sqrt((j.sq / j.n - (j.diff / j.n) ** 2) / j.n)); // 60 play-outs, or 20 when the answer is already clear or the player has waited long enough
 function odds(x, c, outSlot, stay) { // { low: chance of being lowest, out, wait: average scores, diff: points better than waiting }
-  const g = x.g, key = [c.see, x.hand, x.phase, g.turns, stay, g.pile.length].join('|'); if (oddsFor.has(key)) return oddsFor.get(key);
-  const noise = S.tab === 'practice' ? 1.5 : +S.set.level, me = g.turn, r = { n: 0, low: 0, out: 0, wait: 0, diff: 0 }, t0 = performance.now();
+  const g = x.g, noise = S.tab === 'practice' ? 1.5 : +S.set.level, key = [...g.boards.map(b => b.see), x.hand, x.phase, g.turns, stay, g.pile.length, noise].join('|'), told = r => { job = r; return { n: r.n, low: r.low / r.n, out: r.out / r.n, wait: r.wait / r.n, diff: r.diff / r.n }; }; if (oddsFor.has(key)) return told(oddsFor.get(key));
+  const me = g.turn, r = { n: 0, low: 0, out: 0, wait: 0, diff: 0, sq: 0 };
   const deal = () => { const pool = [...g.deck]; g.boards.forEach(b => b.see.forEach((v, i) => { if (v === HIDDEN) pool.push(b.card[i]); })); for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; } const b = g.boards.map(b => b.see.map(v => v === HIDDEN ? pool.pop() : v === EMPTY ? 0 : v)); return () => ({ ...g, pile: [...g.pile], deck: [...pool], boards: g.boards.map((q, p) => ({ card: [...b[p]], see: [...q.see], id: [...q.id] })) }); };
   const play = (s, k) => { // finish this turn with choice k, then the round
-    let card = x.hand, gone = !!x.removed; const put = i => { card = Rules.replace(s, i, card); gone = false; for (let l; (l = Rules.findSet(s.boards[me].see));) { Rules.removeSet(s, me, l, false); gone = true; } };
+    let card = x.hand, gone = !!x.removed; const put = i => { card = Rules.replace(s, i, card); gone = false; for (let l; (l = Rules.findSet(s.boards[me].see));) { const o = [false, true].map(d => Rules.slide([...s.boards[me].see], l, d)); Rules.removeSet(s, me, l, new Coach(s).downFirst(o[0], o[1])); gone = true; } };
     if (k !== 'discard') { put(k); if (x.phase === 'place') { const n = new Coach(s).second(card, gone ? -1 : k); if (n >= 0) put(n); } } Rules.discard(s, card, gone); Rules.endTurn(s); while (!s.over) playTurn(s, s.turn === me ? 0 : noise);
     return [s.score[me], s.score.reduce((q, v, p) => p === me ? q : q + v, 0) / (s.score.length - 1), s.raw[me] < Math.min(...s.raw.filter((_, p) => p !== me))]; };
-  while (r.n < 40 || (r.n < 250 && performance.now() - t0 < 350)) { const copy = deal(), a = play(copy(), outSlot), b = play(copy(), stay); r.n++; r.low += a[2]; r.out += a[0]; r.wait += b[0]; r.diff += (b[0] - b[1]) - (a[0] - a[1]); }
-  for (const k of ['low', 'out', 'wait', 'diff']) r[k] /= r.n; oddsFor.set(key, r); if (oddsFor.size > 40) oddsFor.delete(oddsFor.keys().next().value); return r;
+  r.more = () => { const copy = deal(), a = play(copy(), outSlot), b = play(copy(), stay), d = (b[0] - b[1]) - (a[0] - a[1]); r.n++; r.low += a[2]; r.out += a[0]; r.wait += b[0]; r.diff += d; r.sq += d * d; };
+  r.more(); oddsFor.set(key, r); if (oddsFor.size > 40) oddsFor.delete(oddsFor.keys().next().value); return told(r);
 }
-function outMath(c, o) { // our go-out rule, written out
-  const g = cur().g, x = cur(), mine = o.end, foes = g.boards.map((b, p) => p === g.turn ? null : { p, s: Rules.points(b), h: Rules.hidden(b), m: Math.max(0, ...b.see.filter(v => v < HIDDEN)) }).filter(Boolean).map(f => ({ ...f, t: f.s + 5 * f.h - f.m })).sort((a, b) => a.t - b.t), f = foes[0], lead = f.t - mine, name = S.tab === 'play' ? x.names[f.p] : f.p === 1 ? 'the next player' : 'the other player';
-  return `<small class="sum">You: about <b>${num(mine)}</b> <i>${mine <= 20 ? '20 or less, good' : 'over 20, too many'}</i><br>${name[0].toUpperCase() + name.slice(1)}: ${num(f.s)} + ${5 * f.h} <i>hidden</i> \u2212 ${f.m} <i>highest</i> = <b>${num(f.t)}</b><br>You\u2019d be ${lead >= 0 ? `<b>${num(lead)}</b> ahead` : `<b>${num(-lead)}</b> behind`} <i>${lead > 5 ? 'more than 5, good' : 'not enough'}</i></small>`;
+const burst = (ms, done) => { const t0 = performance.now(); while (!done(job) && performance.now() - t0 < ms) job.more(); };
+function warm() { // on every draw: is this a moment when going out is a choice? then start on its odds
+  clearTimeout(slicer); const x = cur(), was = job; job = null;
+  if ((S.tab === 'play' || S.tab === 'practice') && x && !ask && !x.done && !x.g.turn && (x.phase === 'place' || x.phase === 'second') && x.g.ender < 0 && Rules.hidden(x.g.boards[0]) === 1) choices();
+  if (job !== was) queued = null; if (job && (queued || job.n < PLENTY)) slicer = setTimeout(slice);
 }
+function slice() {
+  if (queued && performance.now() - since > 1500) job.late = true; burst(queued ? 40 : 12, j => queued ? enough(j) : j.n >= PLENTY); if (queued && enough(job)) { const f = queued; queued = null; return f(); }
+  if (job.n < PLENTY) slicer = setTimeout(slice);
+}
+function ready(f) { // are there enough play-outs to answer now? if not, f runs as soon as there are
+  if (!job || enough(job)) return true; burst(120, enough); if (enough(job)) return true; if (!queued) since = performance.now(); queued = f; draw(); return false;
+}
+function outRule(o) { // our go-out rule: { f: the closest opponent, lead, ok }
+  const g = cur().g, f = g.boards.map((b, p) => p === g.turn ? null : { p, s: Rules.points(b), h: Rules.hidden(b), m: Math.max(0, ...b.see.filter(v => v < HIDDEN)) }).filter(Boolean).map(f => ({ ...f, t: f.s + 5 * f.h - f.m })).sort((a, b) => a.t - b.t)[0], lead = f.t - o.end;
+  return { f, lead, ok: o.end <= 0 || o.end <= 20 && lead > 5 };
+}
+function outMath(o) { // the rule, written out
+  const x = cur(), mine = o.end, { f, lead } = outRule(o), name = S.tab === 'play' ? x.names[f.p] : f.p === 1 ? 'the next player' : 'the other player';
+  return `<small class="sum">You: about <b>${num(mine)}</b> <i>(${mine <= 20 ? '20 or less, good' : 'over 20, too many'})</i><br>${name[0].toUpperCase() + name.slice(1)}: ${num(f.s)} + ${5 * f.h} <i>hidden</i> \u2212 ${f.m} <i>highest</i> = <b>${num(f.t)}</b><br>You\u2019d be ${lead > 0 ? `<b>${num(lead)}</b> ahead` : lead ? `<b>${num(-lead)}</b> behind` : '<b>tied</b>'} <i>(${lead > 5 ? 'more than 5, good' : mine <= 0 ? 'but 0 or less never doubles' : 'not enough'})</i></small>`;
+}
+const ruleNote = o => { const d = o.odds.diff, { ok } = outRule(o); return ok !== d > 0 && Math.abs(d) >= 1.5 ? ` The rule of thumb says ${ok ? 'go' : 'wait'}, but it\u2019s only a quick guide.` : ''; };
+const outEdge = o => { const d = o.odds.diff; return (Math.abs(d) < 1.5 ? 'Going out and waiting come out about the same.' : `${d > 0 ? 'Going out' : 'Waiting'} is better by about ${points(round(Math.abs(d)))}, counting what it does to the others\u2019 scores too, from ${o.odds.n} quick simulations.`) + ruleNote(o); };
 const outText = o => `It ends the round for you. You\u2019d be lowest about <b>${Math.round(100 * o.odds.low)}%</b> of the time and score about ${num(Math.round(o.odds.out))} on average, counting doubles.`;
 
 // ---- every choice at this moment, with its value in points saved ----
@@ -94,7 +115,7 @@ function choices() {
     list.push({ key: 'discard', saved: -s.discard, title: `Discard the ${num(x.hand)}`, pass: true });
   }
   const last = c.closing && !quick && x.phase !== 'take' ? list.find(o => typeof o.key === 'number' && see[o.key] === HIDDEN) : null, stay = last && list.filter(o => o !== last).sort((a, b) => b.saved - a.saved)[0];
-  if (last && stay) { const q = [...see]; q[last.key] = x.hand; last.end = Rules.settled(q); last.odds = odds(x, c, last.key, stay.key); last.saved = stay.saved + last.odds.diff; last.risky = false; last.title = 'Go out: ' + last.title[0].toLowerCase() + last.title.slice(1); stay.wait = last.odds; }
+  if (last && stay) { const q = [...see]; q[last.key] = x.hand; last.end = Rules.settled(q); last.odds = odds(x, c, last.key, stay.key); last.saved = stay.saved + last.odds.diff; last.risky = false; last.title = 'Go out: ' + last.title[0].toLowerCase() + last.title.slice(1); stay.wait = last.odds; stay.out = last; }
   for (const o of list) if (o.risky) o.saved = Math.min(o.saved, 0) - 8;
   list.sort((a, b) => b.saved - a.saved); for (const o of list) if (o.pass) o.text = c.leaves[x.hand] ? `The next player can finish a set with ${an(x.hand)}.` : o === list[0] ? 'It would not improve any other spot.' : `You lose the chance to use the ${num(x.hand)}.`;
   list.coach = c; return list;
@@ -108,20 +129,21 @@ function explain(o, c) {
 
 // ---- judging ----
 function judge(key, go) {
+  if (!ready(() => judge(key, go))) return;
   const list = choices(), mine = list.find(o => o.key === key); if (!mine) return; const best = list[0], loss = Math.max(0, best.saved - mine.saved), x = cur();
   x.tip = null; const kind = x.phase, t = S.tally[kind] || (S.tally[kind] = { n: 0, good: 0, lost: 0 }), result = { mine, best, loss, c: list.coach, kind };
   if (S.tab === 'practice') return answered(result);
   const count = () => { t.n++; t.lost += loss; if (loss < 1) t.good++; x.lost += loss; x.moves++; if (loss > (x.worst?.loss || 1)) x.worst = { loss, text: `You chose: ${mine.title}. Better: ${best.title}.` }; };
   if (mine.odds && S.set.coach !== 'off') { // going out always gets a second look
-    const d = mine.odds.diff, ruleOk = list.coach.mayGoOut(mine.end), stay = list.find(o => o.wait), head = d > 1.5 ? 'Good time to go out' : d < -1.5 ? 'Too early to go out' : 'Going out is a toss-up';
-    ask = { ...result, best: d >= 0 ? mine : stay, yes: 'Go out', no: 'Not yet', good: d > 1.5, go: () => { count(); go(); } }; ask.html = `<h2>${head}</h2><ul><li><b>Go out</b><span>${outText(mine)}${outMath(list.coach, mine)}</span></li><li><b>Wait</b><span>${stay.title}. You\u2019d score about ${num(Math.round(mine.odds.wait))} on average.</span></li></ul><p class="soft">${Math.abs(d) < 1.5 ? 'Both come out about the same.' : `${d > 0 ? 'Going out' : 'Waiting'} is better by about ${points(round(Math.abs(d)))}, counting what it does to the others\u2019 scores too, from ${mine.odds.n} quick simulations.`}${ruleOk !== d > 0 && Math.abs(d) >= 1.5 ? ` The rule of thumb says ${ruleOk ? 'go' : 'wait'}, but it\u2019s only a quick guide.` : ''}</p>`; return draw();
+    const d = mine.odds.diff, stay = list.find(o => o.wait), head = d > 1.5 ? 'Good time to go out' : d < -1.5 ? 'Too early to go out' : 'Going out is a toss-up';
+    ask = { ...result, best: d >= 0 ? mine : stay, yes: 'Go out', no: 'Not yet', good: d > 1.5, go: () => { count(); go(); } }; ask.html = `<h2>${head}</h2><ul><li><b>Go out</b><span>${outText(mine)}${outMath(mine)}</span></li><li><b>Wait</b><span>${stay.title}. You\u2019d score about ${num(Math.round(mine.odds.wait))} on average.</span></li></ul><p class="soft">${outEdge(mine)}</p>`; return draw();
   }
   if (S.set.coach === 'stop' && loss >= STOP) { ask = { ...result, go: () => { count(); go(); } }; ask.html = verdict(result, `That gives up about ${points(round(loss))}`); return draw(); }
   count(); x.note = S.set.coach === 'off' ? '' : loss >= STOP ? verdict(result, `That gave up about ${points(round(loss))}`) : loss >= 1 ? `<h2>Close call</h2><p>${best.title} was slightly better, by about a point.</p>` : list.length > 1 && list[1].saved < best.saved - STOP ? `<h2>Good move</h2><p>${explain(best, list.coach)}</p>` : '';
-  x.tone = loss >= STOP ? 'bad' : loss < 1 ? 'good' : ''; go();
+  x.tone = loss >= STOP ? 'bad' : loss < 1 ? 'good' : ''; go(); if (x.note && loss >= STOP && S.set.coach === 'after') show();
 }
 const verdict = (r, head) => { // when the simple sum would not have found it, say so
-  const a = sum(r.mine, r.c), b = sum(r.best, r.c), blind = a && b && a.total >= b.total && !r.mine.risky;
+  const a = sum(r.mine, r.c), b = sum(r.best, r.c), blind = a && b && a.total >= b.total && !r.mine.risky && !r.mine.odds && !r.best.odds;
   return `<h2>${head}</h2><ul><li><b>You</b><span>${r.mine.title}. ${full(r.mine, r.c)}</span></li><li><b>Better</b><span>${r.best.title}. ${full(r.best, r.c)}</span></li></ul>${blind ? '<p class="soft">The sum alone misses this one. The computer also checks every card that could come out.</p>' : ''}`;
 };
 
@@ -206,14 +228,14 @@ function drawBoard(x, active) {
   for (const e of have.values()) e.remove();
 }
 function draw() {
-  save(); const tab = S.tab, x = cur(), help = tab === 'help' || tab === 'tips'; for (const [id, t] of [['tabPlay', 'play'], ['tabPractice', 'practice'], ['tabTips', 'tips'], ['tabHelp', 'help']]) $(id).setAttribute('aria-current', t === tab);
+  save(); warm(); const tab = S.tab, x = cur(), help = tab === 'help' || tab === 'tips'; for (const [id, t] of [['tabPlay', 'play'], ['tabPractice', 'practice'], ['tabTips', 'tips'], ['tabHelp', 'help']]) $(id).setAttribute('aria-current', t === tab);
   for (const id of ['score', 'foes', 'prompt', 'table', 'mine', 'say']) $(id).hidden = help || (tab === 'practice' && !x && id !== 'say'); $('help').hidden = tab !== 'help'; $('tips').hidden = tab !== 'tips'; if (tab === 'tips') drawTips(); $('kinds').hidden = tab !== 'practice'; $('more').hidden = tab !== 'play'; if (help) return;
   $('kinds').innerHTML = Object.entries(KINDS).map(([k, n]) => `<button data-kind="${k}" aria-pressed="${k === S.kind}">${n}</button>`).join('');
   if (!x) { $('say').innerHTML = '<h2>No position found</h2><button class="main" data-do="next">Try again</button>'; return; }
   const g = x.g, me = g.boards[0], mine = g.turn === 0 && !g.over, play = tab === 'play', q = S.tally.quiz || { n: 0, good: 0, streak: 0, top: 0, lost: 0 };
   $('score').innerHTML = play ? `<span>Round ${x.round}</span><span>Your total <b>${num(x.totals[0])}</b></span>` : `<span><b>${q.good}</b> of ${q.n} right</span><span>Streak <b>${q.streak}</b>, best ${q.top}</span>`;
   $('foes').className = g.boards.length === 2 ? 'one' : '';
-  $('foes').innerHTML = g.boards.slice(1).map((b, k) => { const p = k + 1; return `<div class="foe${play && !g.over && (g.turn === p || x.shown === p && x.phase === 'take') ? ' on' : ''}"><p><b>${play ? x.names[p] : p === 1 ? 'Plays next' : 'Other'}</b><span>${play ? 'total ' + num(x.totals[p]) : num(Rules.points(b)) + ' showing'}</span></p>${mini(b.see)}</div>`; }).join('');
+  $('foes').innerHTML = g.boards.slice(1).map((b, k) => { const p = k + 1; return `<div class="foe${play && !g.over && (g.turn === p || x.shown === p && x.phase === 'take') ? ' on' : ''}"><p><b>${play ? x.names[p] : p === 1 ? 'Next' : 'Other'}</b><span>${play ? 'total ' + num(x.totals[p]) : num(Rules.points(b)) + ' showing'}</span></p>${mini(b.see)}</div>`; }).join('');
   const ph = x.phase, idle = ask || x.done, can = k => !idle && mine && (!x.pair || x.pair.includes(k)), top = g.pile[g.pile.length - 1], best = ask ? ask.best.key : x.done ? x.best : x.tip ?? null, throwOk = ph === 'second' || ph === 'place';
   $('table').innerHTML = pile('deck', 'Deck', face(HIDDEN), ph === 'take' && can('draw'), best === 'draw', 'Draw from the deck') + pile('discard', x.taken && ph === 'place' ? 'Put it back' : 'Discard', face(top), (ph === 'take' && can('take')) || (throwOk && can('discard')), best === 'take' || best === 'discard', ph === 'take' ? `Take the ${top} from the discard pile` : 'Discard your card') + `<div class="pile">${face(mine && x.hand !== null ? x.hand : undefined)}<span>In your hand</span></div>`;
   $('mySum').textContent = `${num(Rules.points(me))} showing, ${Rules.hidden(me)} hidden`; $('mine').className = mine && !idle ? 'on' : ''; drawBoard(x, !idle && mine && throwOk);
@@ -233,20 +255,23 @@ function draw() {
     top2 = x.done ? 'The best choice is outlined in green.' : (want ? how + last : '') + (!play && ph === 'second' ? ` You drew ${an(x.first)} and put it at ${place(x.from)}.` : '');
     if (play && x.say && (ph === 'take' || ph === 'wait' && g.turn)) top2 = x.say + (ph === 'take' && !x.say.includes('last turn') ? last : '');
   }
+  if (queued) top2 = 'Playing it out a few times\u2026';
   if (ask) { top1 = ask.yes ? 'Go out?' : 'Are you sure?'; top2 = ask.yes ? 'This is your last hidden card.' : 'The better move is outlined in green, yours in red.'; } else if (ph === 'over') { top1 = 'Round over'; top2 = 'The scores are below.'; } else if (ph === 'slide') { top1 = 'You made a set'; top2 = 'Pick how the rest slide, below.'; }
   $('prompt').innerHTML = `<h2>${top1}</h2><p class="soft">${top2}</p>`; say.hidden = !h; say.className = ph === 'slide' || ph === 'over' ? '' : say.className;
-  say.innerHTML = h; const low = !!(ask || x.done || ph === 'slide' || ph === 'over'); if (low !== lowered) { lowered = low; (low ? say : $('prompt')).scrollIntoView({ block: low && innerWidth < 900 ? 'end' : 'nearest', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); }
+  say.innerHTML = h; const low = ask ? 'ask' : x.done ? 'done' : ph === 'slide' || ph === 'over' ? ph : ''; if (low !== lowered) { lowered = low; low ? show() : $('prompt').scrollIntoView({ block: 'nearest', behavior: calm() }); }
 }
-function hint() { const x = S.play, l = choices(), b = l[0]; x.tip = b.key; x.note = `<h2>${b.title}</h2><p>${full(b, l.coach)}</p>`; x.tone = 'good'; draw(); }
+const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth';
+const show = () => { const e = $('say'); if (!e.hidden) e.scrollIntoView({ block: e.offsetHeight > innerHeight - 20 ? 'start' : innerWidth < 900 ? 'end' : 'nearest', behavior: calm() }); }; // a panel taller than the screen starts at its heading
+function hint() { if (!ready(hint)) return; const x = S.play, l = choices(), b = l[0]; x.tip = b.key; x.note = `<h2>${b.title}</h2><p>${full(b, l.coach)}</p>`; x.tone = 'good'; draw(); show(); }
 
 // ---- tips ----
 function tipFor(best, mine, c, kind, x) { // the lesson that fits this decision
   const see = c.see, i = best.slot, v = kind === 'take' ? c.top : x.hand, sets = o => o && typeof o.key === 'number' && Coach.completes(see, o.key, v);
-  if (mine?.risky) return 'out'; if (sets(mine) && v < 0) return 'neg'; if (kind === 'take') return best.key === 'draw' ? 'low' : c.last ? 'final' : Coach.completes(see, i, v) ? 'set' : 'pair';
+  if (mine?.risky || mine?.odds || best.odds) return 'out'; if (sets(mine) && v < 0) return 'neg'; if (kind === 'take') return best.key === 'draw' ? 'low' : c.last ? 'final' : Coach.completes(see, i, v) ? 'set' : 'pair';
   if (kind === 'place') { if (best.key === 'discard') return 'pass'; if (sets(best)) return 'set'; if (c.last) return 'final'; if (see[i] !== HIDDEN) return 'free'; return Coach.partners(see, i, v).length ? 'pair' : c.hiddenN > 5 ? 'cover' : 'uncover'; }
   return best.key === x.from ? 'back' : sets(best) ? 'free' : c.last ? 'final' : best.key !== 'discard' && see[i] === HIDDEN ? 'cover' : 'uncover';
 }
-function openTip() { const x = cur(), r = ask || x.judged; let id; if (r) id = r.tip || tipFor(r.best, r.mine, r.c, r.kind, x); else { const l = choices(); id = tipFor(l[0], null, l.coach, x.phase, x); } S.back = S.tab; held = ask; S.tip = { id, step: 0, pick: null }; go('tips'); $('lesson').scrollIntoView({ block: 'start' }); }
+function openTip() { const x = cur(), r = ask || x.judged; let id; if (!r && !ready(openTip)) return; if (r) id = r.tip || tipFor(r.best, r.mine, r.c, r.kind, x); else { const l = choices(); id = tipFor(l[0], null, l.coach, x.phase, x); } S.back = S.tab; held = ask; S.tip = { id, step: 0, pick: null }; go('tips'); $('lesson').scrollIntoView({ block: 'start' }); }
 const nice = s => ({ take: 'Take it', draw: 'Draw', discard: 'Discard it', go: 'Go out', wait: 'Wait' })[s] || s;
 // "Learn the game": hands-on steps. sim is a little practice table that the steps share.
 const DEAL = readBoard('4 9 0 6 11 3 / 1 7 5 2 8 12 / 10 2 1 7 0 5 / 6 3 8 9 4 1'), allHidden = () => DEAL.map(() => HIDDEN);
@@ -294,7 +319,7 @@ const setTip = (id, step = 0) => { S.tip = { id, step, pick: null }; draw(); $('
 $('tips').onchange = e => { if (e.target.id === 'pickTip') setTip(e.target.value); };
 $('tips').onclick = e => {
   const b = e.target.closest('button'); if (!b) return; const t = S.tip, n = LESSONS.findIndex(l => l.id === t.id), l = LESSONS[n];
-  if (b.dataset.pick) { t.pick = b.dataset.pick; if (t.step === l.steps.length - 1 && !S.learned.includes(l.id)) S.learned.push(l.id); draw(); return $('lesson').scrollIntoView({ block: innerWidth < 900 ? 'end' : 'nearest' }); }
+  if (b.dataset.pick) { t.pick = b.dataset.pick; if (t.step === l.steps.length - 1 && !S.learned.includes(l.id)) S.learned.push(l.id); draw(); return $('lesson').scrollIntoView({ block: innerWidth < 900 || innerHeight < 600 ? 'end' : 'nearest' }); }
   const k = b.dataset.tip; if (k === 'home') return goHome(); if (k === 'exit') { S.walk = 'menu'; S.tip = { rule: 0, id: LESSONS[0].id, step: 0, pick: null }; return draw(); } if (k === 'play') { S.walk = false; S.tip = { id: LESSONS[0].id, step: 0, pick: null }; return go('play'); }
   if (b.dataset.sim) { RULES[sim.n].tap(sim, +b.dataset.sim); return draw(); } if (b.dataset.choose) { RULES[sim.n].choose(sim, b.dataset.choose); return draw(); }
   if (k === 'rules' || k === 'win') { S.walk = k; sim = null; S.tip = { rule: 0, id: k === 'win' ? (LESSONS.find(l => !S.learned.includes(l.id)) || LESSONS[0]).id : LESSONS[0].id, step: 0, pick: null }; draw(); return scrollTo(0, 0); }
@@ -305,7 +330,7 @@ $('tips').onclick = e => {
 
 // ---- events ----
 const goHome = () => { save(); location.href = HOME; }; $('toHome').onclick = () => { S.walk = false; goHome(); };
-const go = t => { ask = null; if (t === S.back) { ask = held; } if (t !== 'tips' && t !== 'help') { S.back = ''; held = null; } if (t !== 'tips') { S.walk = false; document.body.classList.remove('walking'); document.querySelector('header h1').textContent = 'SeaFlo with tips'; } S.tab = t; lowered = false; clearTimeout(timer); if (t === 'play') { if (!S.play) return newGame(); if (S.play.phase === 'wait') { if (S.play.g.turn) return begin(); return sets(); } } if (t === 'practice' && !S.quiz) return nextQuestion(); draw(); };
+const go = t => { ask = null; if (t === S.back) { ask = held; } if (t !== 'tips' && t !== 'help') { S.back = ''; held = null; } if (t !== 'tips') { S.walk = false; document.body.classList.remove('walking'); document.querySelector('header h1').textContent = 'SeaFlo with tips'; } S.tab = t; lowered = ''; clearTimeout(timer); if (t === 'play') { if (!S.play) return newGame(); if (S.play.phase === 'wait') { if (S.play.g.turn) return begin(); return sets(); } } if (t === 'practice' && !S.quiz) return nextQuestion(); draw(); };
 $('tabPlay').onclick = () => go('play'); $('tabPractice').onclick = () => go('practice'); $('tabHelp').onclick = () => go('help'); $('tabTips').onclick = () => go('tips');
 $('kinds').onclick = e => { const k = e.target.dataset.kind; if (k) { S.kind = k; nextQuestion(); } };
 $('table').onclick = e => { const b = e.target.closest('button'); if (b?.id === 'deck') tapDeck(); if (b?.id === 'discard') tapDiscard(); };
@@ -314,8 +339,9 @@ $('say').onclick = e => {
   const b = e.target.closest('button'); if (!b) return; if (b.dataset.slide) return slide(+b.dataset.slide);
   ({ change: () => { ask = null; draw(); }, anyway: () => { const a = ask; ask = null; S.play.note = ''; a.go(); }, next: nextQuestion, round: newRound, new: newGame, hint, tip: openTip })[b.dataset.do]?.();
 };
-for (const [id, k] of [['setPlayers', 'players'], ['setLevel', 'level'], ['setCoach', 'coach'], ['setSpeed', 'speed']]) $(id).onchange = e => { S.set[k] = k === 'coach' ? e.target.value : +e.target.value; save(); };
-$('newGame').onclick = () => { ask = null; newGame(); $('more').open = false; scrollTo(0, 0); };
-const start = d => { load(d); for (const [id, k] of [['setPlayers', 'players'], ['setLevel', 'level'], ['setCoach', 'coach'], ['setSpeed', 'speed']]) $(id).value = S.set[k]; const to = location.hash.slice(1); if (to) history.replaceState(null, '', location.pathname); if (to === 'learn') { S.walk = 'menu'; S.tip = { rule: 0, id: LESSONS[0].id, step: 0, pick: null }; go('tips'); } else { if (S.walk === true) S.walk = 'menu'; go(['play', 'practice', 'tips'].includes(to) ? to : S.tab); } };
+for (const [id, k] of [['setPlayers', 'players'], ['setLevel', 'level'], ['setCoach', 'coach'], ['setSpeed', 'speed']]) $(id).onchange = e => { S.set[k] = k === 'coach' ? e.target.value : +e.target.value; save(); newLabel(); };
+const newLabel = () => { const n = S.set.players, other = S.play && S.play.totals.length !== n; $('newGame').textContent = other ? `Start a new game with ${n} players` : 'Start a new game'; $('newGame').className = other ? 'main' : ''; };
+$('newGame').onclick = () => { ask = null; newGame(); newLabel(); $('more').open = false; scrollTo(0, 0); };
+const start = d => { load(d); for (const [id, k] of [['setPlayers', 'players'], ['setLevel', 'level'], ['setCoach', 'coach'], ['setSpeed', 'speed']]) $(id).value = S.set[k]; newLabel(); const to = location.hash.slice(1); if (to) history.replaceState(null, '', location.pathname); if (to === 'learn') { S.walk = 'menu'; S.tip = { rule: 0, id: LESSONS[0].id, step: 0, pick: null }; go('tips'); } else { if (S.walk === true) S.walk = 'menu'; go(['play', 'practice', 'tips'].includes(to) ? to : S.tab); } };
 self.claude?.hot?.snapshot?.(() => S); if (self.claude?.hot?.ready) self.claude.hot.ready(start); else start(self.claude?.hot?.data);
 }
