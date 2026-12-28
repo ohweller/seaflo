@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-scheme="ocean">
 <head>
 <meta charset="utf-8">
-<title>Low and Behold</title>
-<meta name="claude:search" content="A card game to play against computer opponents: Low and Behold, where you swap cards on a 4 by 6 board, remove sets of three and try for the lowest score. Pick 1 to 7 bots at six levels from beginner to a card counter, set the rows, columns and turn rules, and play rounds to 100. Card table in a choice of colours with coloured number cards that move as they are played. Works on phones and computers.">
+<title>SeaFlo</title>
+<meta name="claude:search" content="A card game to play against computer opponents: SeaFlo, where you swap cards on a 4 by 6 board, remove sets of three and try for the lowest score. Pick 1 to 7 bots at six levels from beginner to a card counter, set the rows, columns and turn rules, and play rounds to 100. Card table in a choice of colours with coloured number cards that move as they are played. Works on phones and computers.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <!--HEAD-->
 <style>
@@ -28,7 +28,7 @@ button.main{background:var(--sun);color:var(--sunink)}
 #fan{height:170px;position:relative}
 #fan .c{position:absolute;left:50%;bottom:6px;width:86px;height:116px;margin-left:-43px;font-size:46px;border-radius:15px;transform-origin:50% 190%;transform:rotate(var(--a));box-shadow:0 4px 12px rgba(0,0,0,.3);animation:fan .6s cubic-bezier(.2,1.2,.4,1) backwards}
 @keyframes fan{from{transform:rotate(0)}}
-#home h1{font-size:46px;text-align:center}#bots,#knobs{display:grid;gap:8px}.bot{display:grid;grid-template-columns:52px minmax(0,1fr) 44px;gap:8px;align-items:center}.bot .seg{gap:4px}.bot button{padding:8px 4px;font-size:16px}.bot>button{font-size:24px;background:none}.bot>button:disabled{opacity:.3}
+#home h1{font-size:54px;text-align:center}#bots,#knobs{display:grid;gap:8px}.bot{display:grid;grid-template-columns:52px minmax(0,1fr) 44px;gap:8px;align-items:center}.bot .seg{gap:4px}.bot button{padding:8px 4px;font-size:16px}.bot>button{font-size:24px;background:none}.bot>button:disabled{opacity:.3}
 details{background:var(--deep);border-radius:16px;padding:2px 14px}summary{min-height:50px;display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;list-style:none}summary::-webkit-details-marker{display:none}summary span{color:var(--soft);font-size:15px;text-align:right}summary::after{content:"";width:9px;height:9px;border:solid #fff;border-width:0 3px 3px 0;transform:rotate(45deg);flex:none}details[open] summary::after{transform:rotate(-135deg)}
 #knobs{gap:14px;padding:6px 0 14px}.knob{display:grid;gap:6px}.knob .seg{gap:5px}.knob button{padding:8px 2px}
 .bot select,#home input,#dlg input{font:700 17px Nunito,sans-serif;width:100%;min-height:46px;border:0;border-radius:14px;padding:8px 14px;background:var(--felt);color:#fff}#home input{background:var(--felt)}#dlg input{background:var(--tint);color:var(--dark);margin:4px 0 6px}
@@ -42,7 +42,7 @@ fieldset{border:0;padding:0;margin:0}legend{font-weight:800;padding:0;margin-bot
 </style>
 <section id="home">
   <div id="fan" aria-hidden="true"></div>
-  <h1>Low and Behold</h1><p>Swap, match, slide. Lowest score wins.</p>
+  <h1>SeaFlo</h1><p>Lowest score wins. Sink to the bottom.</p>
   <fieldset><legend>Your opponents</legend><div id="bots"></div><p id="levelNote"></p></fieldset>
   <details><summary><b>Board and rules</b><span id="sum"></span></summary><div id="knobs"></div></details>
   <fieldset><legend>Table color</legend><div id="schemes"></div></fieldset>

@@ -85,7 +85,7 @@ $('dlg').addEventListener('click', async e => {
   const b = e.target.closest('[data-net]'), k = b?.dataset.net; if (!k) return;
   if (k === 'friends') start(); if (k === 'host' && named()) { bots = 0; openRoom(); } if (k === 'join' && named()) { const c = clean($('cd').value).toUpperCase(); c.length === 4 ? join(c) : $('cd').focus(); }
   if (k === 'more' || k === 'less') { bots += k === 'more' ? 1 : -1; drawLobby(); } if (k === 'go') go(); if (k === 'quit') { Net.leave(); T.home(); }
-  if (k === 'share') { const url = LINK(code); try { if (navigator.share) await navigator.share({ title: 'Low and Behold', text: `Join my Low and Behold room: ${code}`, url }); else { await navigator.clipboard.writeText(url); b.textContent = 'Link copied'; } } catch (err) { if (err.name !== 'AbortError') b.textContent = url; } }
+  if (k === 'share') { const url = LINK(code); try { if (navigator.share) await navigator.share({ title: 'SeaFlo', text: `Join my SeaFlo room: ${code}`, url }); else { await navigator.clipboard.writeText(url); b.textContent = 'Link copied'; } } catch (err) { if (err.name !== 'AbortError') b.textContent = url; } }
 });
 $('dlg').addEventListener('change', e => { if (e.target.id === 'blevel') { level = e.target.value; drawLobby(); } });
 $('dlg').addEventListener('cancel', e => { if (Net.on && $('game').hidden) e.preventDefault(); });

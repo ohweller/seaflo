@@ -1,4 +1,4 @@
-# Low and Behold
+# SeaFlo
 
 A card game of swapping, matching and sliding. Lowest score wins.
 

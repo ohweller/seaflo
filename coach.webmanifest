@@ -1,6 +1,6 @@
 {
- "name": "Low and Behold coach",
- "short_name": "L&B coach",
+ "name": "SeaFlo coach",
+ "short_name": "SeaFlo coach",
  "start_url": "coach.html",
  "scope": "./",
  "display": "standalone",

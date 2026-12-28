@@ -151,14 +151,14 @@ const KNOBS = [ // the setup screen: key, label, choices
   ['rows', 'Rows', [2, 3, 4, 5, 6]], ['cols', 'Columns', [4, 5, 6, 7, 8]], ['flips', 'Cards face up at the start', [0, 1, 2, 3, 4, 5, 6]],
   ['swaps', 'Swaps per turn', [1, 2]], ['set', 'Cards in a set', [3, 4]], ['match', 'Sets count in', [['both', 'Both'], ['rows', 'Rows'], ['cols', 'Columns']]],
   ['last', 'Turns left after someone goes out', [1, 2]], ['double', 'Double score for going out and not being lowest', [[true, 'Yes'], [false, 'No']]]];
-const SCHEMES = { green: ['Green', '#17795a'], ocean: ['Blue', '#1c63a8'], grape: ['Purple', '#5b3a9e'], berry: ['Pink', '#a8325e'], night: ['Dark', '#17191d'] };
-const paint = () => { document.documentElement.dataset.scheme = S.scheme || 'green'; };
+const SCHEMES = { ocean: ['Blue', '#1c63a8'], green: ['Green', '#17795a'], grape: ['Purple', '#5b3a9e'], berry: ['Pink', '#a8325e'], night: ['Dark', '#17191d'] };
+const paint = () => { document.documentElement.dataset.scheme = S.scheme || 'ocean'; };
 const seg = (attr, list, on) => `<div class="seg">${list.map(c => { const [k, n] = Array.isArray(c) ? c : [c, c]; return `<button ${attr} data-k="${k}" aria-pressed="${k === on}">${n}</button>`; }).join('')}</div>`;
 function home() {
   run++; queue = []; playing = false; net()?.leave(); $('dlg').close(); $('game').hidden = true; $('home').hidden = false; const s = S.setup; if (s.match === 'cols' && s.rows < s.set) s.rows = s.set; if (s.match === 'rows' && s.cols < s.set) s.cols = s.set; useSetup(s);
   $('bots').innerHTML = S.bots.map((l, i) => `<div class="bot"><b>${NAMES[i + 1]}</b><select data-bot="${i}" aria-label="${NAMES[i + 1]}: level">${Object.entries(LEVELS).map(([k, v]) => `<option value="${k}"${k === l ? ' selected' : ''}>${v.name}</option>`).join('')}</select><button data-drop="${i}" aria-label="Remove ${NAMES[i + 1]}" ${S.bots.length < 2 ? 'disabled' : ''}>\u00d7</button></div>`).join('') + (S.bots.length < 7 ? '<button data-add="1">Add a bot</button>' : '');
   $('knobs').innerHTML = KNOBS.map(([k, n, list]) => `<div class="knob"><span>${n}</span>${seg(`data-knob="${k}"`, list, s[k])}</div>`).join('') + `<div class="knob"><label for="target">Score that ends the game (0 for one round)</label><input id="target" type="number" inputmode="numeric" min="0" max="9999" step="10" value="${s.target}"></div><button data-reset="1">Back to our rules</button>`;
-  paint(); $('schemes').innerHTML = Object.entries(SCHEMES).map(([k, [n, c]]) => `<button data-scheme="${k}" aria-label="${n}" aria-pressed="${k === (S.scheme || 'green')}" style="background:${c}"></button>`).join('');
+  paint(); $('schemes').innerHTML = Object.entries(SCHEMES).map(([k, [n, c]]) => `<button data-scheme="${k}" aria-label="${n}" aria-pressed="${k === (S.scheme || 'ocean')}" style="background:${c}"></button>`).join('');
   $('sum').textContent = `${s.rows} rows, ${s.cols} columns, ${s.target ? 'to ' + s.target : 'one round'}`; const st = S.stats[kindOf({ setup: s, levels: S.bots })];
   $('levelNote').textContent = (S.bots.every(l => l === S.bots[0]) ? LEVELS[S.bots[0]].note : '') + (st ? ` You've won ${st.w} of ${st.n} at a table like this.` : ''); $('resume').hidden = !S.game || S.game.done || (S.game.online && !self.Net); $('resume').textContent = S.game?.online ? 'Rejoin your room' : 'Continue your game'; save();
 }
