@@ -2,14 +2,15 @@
 {
 // keep saves made under the old name
 try { for (const k of ['coach-1']) if (localStorage['lowbehold-' + k] === undefined && localStorage['sky' + 'jo-' + k] !== undefined) localStorage['lowbehold-' + k] = localStorage['sky' + 'jo-' + k]; } catch {}
+const HOME = './'; try { document.documentElement.dataset.scheme = JSON.parse(localStorage['lowbehold-table-1']).scheme || 'ocean'; } catch {}
 const $ = id => document.getElementById(id), NAMES = ['You', 'Robin', 'Sam', 'Kit', 'Jo'], KEY = 'lowbehold-coach-1';
 const num = v => String(v).replace('-', '\u2212'), an = v => (v === 8 || v === 11 ? 'an ' : 'a ') + num(v), round = x => Math.max(0, Math.round(x));
 const place = i => (i % ROWS + 1) + 'ABCDEF'[Math.floor(i / ROWS)], points = n => n === 1 ? '1 point' : n + ' points';
 const STOP = 2; // the coach speaks up from this many points
 
 // ---- colours: low cards cool, high cards warm ----
-const ANCHOR = [[-2, 24, 51, 127], [-1, 51, 80, 168], [0, 79, 124, 203], [2, 147, 184, 224], [4, 211, 226, 234], [5, 241, 234, 214], [7, 243, 207, 148], [9, 234, 154, 85], [11, 210, 87, 47], [12, 176, 58, 36]];
-const COLOR = {}; for (let v = -2; v <= 12; v++) { const b = ANCHOR.findIndex(a => a[0] >= v), B = ANCHOR[b], A = B[0] === v ? B : ANCHOR[b - 1], t = A === B ? 0 : (v - A[0]) / (B[0] - A[0]), c = [1, 2, 3].map(k => Math.round(A[k] + (B[k] - A[k]) * t)); COLOR[v] = `background:rgb(${c});color:${v < 1 || v > 11 ? '#fff' : '#1b1d22'}`; }
+let theme; try { theme = JSON.parse(localStorage['lowbehold-table-1']).cards; } catch {}
+const COLOR = cardColors(theme);
 const face = v => v === undefined || v === null ? '<span class="c none"></span>' : v === HIDDEN ? '<span class="c dots"></span>' : `<span class="c" style="${COLOR[v]}">${num(v)}</span>`;
 const mini = see => `<div class="mini" aria-hidden="true">${see.map(v => v === EMPTY ? '<i class="e"></i>' : v === HIDDEN ? '<i></i>' : `<i style="${COLOR[v]}">${num(v)}</i>`).join('')}</div>`;
 
@@ -87,9 +88,8 @@ function begin() { // whose turn is it?
 }
 function foeTurn() {
   const x = S.play, g = x.g, p = g.turn, steps = []; if (S.tab !== 'play') return; playTurn(g, +S.set.level, s => steps.push(s));
-  const says = [], first = steps[0]; says.push(first.do === 'take' ? `took the ${num(first.card)}` : `drew ${an(first.card)}`);
-  for (const s of steps.slice(1)) if (s.do === 'put' || s.do === 'then') says.push(s.was === HIDDEN ? `covered a hidden card${s.do === 'then' ? ' with the ' + num(s.card) : ''}` : `put the ${num(s.card)} on ${an(s.was)}`); else if (s.do === 'back') says.push(`put the ${num(s.card)} back`); else if (s.do === 'set') says.push(`removed three ${num(s.card)}s`); else if (s.do === 'pass') says.push('passed');
-  x.say = `${x.names[p]} ${says.join(', ')}.`; if (g.ender === p && !g.over) x.say += ` ${x.names[p]} has no hidden cards left, so this is your last turn.`; x.shown = p; begin();
+  const says = []; for (const s of steps) if (s.do === 'put' || s.do === 'then') says.push(`${num(s.card)} on ${s.was === HIDDEN ? 'hidden' : num(s.was)}`); else if (s.do === 'back') says.push(`${num(s.card)} back`); else if (s.do === 'set') says.push(`three ${num(s.card)}s out`); else if (s.do === 'pass') says.push(`drew ${an(s.card)}, passed`);
+  x.say = `${x.names[p]}: ${says.join(', ')}`; if (g.ender === p && !g.over) x.say = `${x.names[p]} went out. This is your last turn.`; x.shown = p; begin();
 }
 function tapDiscard() {
   const x = cur(); if (!x || ask || x.done) return;
@@ -201,7 +201,39 @@ function tipFor(best, mine, c, kind, x) { // the lesson that fits this decision
 }
 function openTip() { const x = cur(), r = ask || x.judged; let id; if (r) id = r.tip || tipFor(r.best, r.mine, r.c, r.kind, x); else { const l = choices(); id = tipFor(l[0], null, l.coach, x.phase, x); } S.back = S.tab; held = ask; S.tip = { id, step: 0, pick: null }; go('tips'); $('lesson').scrollIntoView({ block: 'start' }); }
 const nice = s => ({ take: 'Take it', draw: 'Draw', discard: 'Discard it', go: 'Go out', wait: 'Wait' })[s] || s;
+// "Learn the game": hands-on steps. sim is a little practice table that the steps share.
+const DEAL = readBoard('4 9 0 6 11 3 / 1 7 5 2 8 12 / 10 2 1 7 0 5 / 6 3 8 9 4 1'), allHidden = () => DEAL.map(() => HIDDEN);
+let sim = null;
+const RULES = [
+  { title: 'Get the lowest score', board: () => DEAL.map((v, i) => i % 5 ? HIDDEN : v), say: '<p>Everyone has 24 cards, face down. Your score is what they add up to, so <b>low is good</b>. Cards run from \u22122 to 12.</p>' },
+  { title: 'Flip one card in each row', start: () => ({ see: allHidden(), left: 4 }), say: s => s.left ? `<p>Every round starts like this. <b>Tap one card in each row.</b> ${s.left} to go.</p>` : '<p>That\u2019s all you get to see at first. The rest stay hidden until you replace them.</p>',
+    can: (s, i) => s.left && s.see[i] === HIDDEN && !s.see.some((v, k) => v !== HIDDEN && k % ROWS === i % ROWS), tap: (s, i) => { s.see[i] = DEAL[i]; s.left--; }, done: s => !s.left },
+  { title: 'Take the discard, or draw', keep: true, start: s => ({ ...s, top: 2, hand: null }), say: s => s.hand === null ? '<p>Each turn starts with a choice. The discard is a 2, which you can see. The deck is a surprise. <b>Tap one.</b></p>' : `<p>You ${s.took ? 'took the 2' : 'drew a 5'}. It\u2019s in your hand now.</p>`,
+    piles: true, choose: (s, k) => { s.took = k === 'take'; s.hand = s.took ? 2 : 5; if (s.took) s.top = 9; }, done: s => s.hand !== null },
+  { title: 'Swap it in', keep: true, start: s => ({ ...s, from: -1 }), say: s => s.from < 0 ? '<p><b>Tap any card to replace it.</b> A high one, or a hidden one if you\u2019re feeling lucky.</p>' : `<p>Your ${num(s.put)} went in and ${an(s.hand)} came out. Now you hold the ${num(s.hand)}.</p>`,
+    can: s => s.from < 0, tap: (s, i) => { s.put = s.hand; s.hand = DEAL[i]; s.see[i] = s.put; s.from = i; }, done: s => s.from >= 0 },
+  { title: 'Then swap again, or discard', keep: true, start: s => ({ ...s, over: '' }), say: s => s.over || `<p>This is the fun part. <b>Put the ${num(s.hand)} on another card, put it straight back, or discard it.</b></p>`, throwOut: true,
+    can: s => !s.over, tap: (s, i) => { if (i === s.from) { const back = s.see[i]; s.see[i] = s.hand; s.over = `<p>You put the ${num(s.hand)} back, so the ${num(back)} is discarded. Your turn is over.</p>`; } else { const out = s.see[i] === HIDDEN ? DEAL[i] : s.see[i]; s.see[i] = s.hand; s.over = `<p>The ${num(s.hand)} went in and ${an(out)} came out. That one is discarded, and your turn is over.</p>`; } s.hand = null; },
+    choose: s => { s.over = `<p>You discarded the ${num(s.hand)}. Discarding always ends your turn.</p>`; s.hand = null; }, done: s => !!s.over },
+  { title: 'Three in a line disappear', start: () => ({ see: readBoard('8 2 8 5 ? ? / 2 0 9 4 ? ? / ? 1 ? 3 0 ? / 0 ? 4 1 ? ?'), hand: 8 }), say: s => s.gone ? '<p>Gone! Three equal cards touching in a row or column are removed, and the rest <b>slide left and down</b>. If the order matters, the game asks you.</p>' : '<p>You\u2019re holding an 8. <b>Tap the card that lines up three 8s.</b></p>',
+    can: (s, i) => !s.gone && s.see[i] !== HIDDEN && s.see[i] !== 8, tap: (s, i) => { if (i !== 4) { s.nudge = true; return; } s.see[i] = 8; s.see = Rules.slide(s.see, [0, 4, 8], false); s.hand = null; s.gone = true; }, nudge: 'Not that one. Look at the top row.', done: s => s.gone },
+  { title: 'Watch out for negatives', board: () => readBoard('-2 -2 1 5 ? ? / 2 0 9 4 ? ? / ? 1 ? 3 0 ? / 0 ? 4 1 ? ?'), mark: ['1A', '1B'], say: '<p>Three negatives in a line are removed too, and that <b>costs</b> you points. Keep them apart.</p><p>Drew something you can\u2019t use? Tap the discard pile to pass.</p>' },
+  { title: 'Going out', board: () => readBoard('3 1 0 2 . . / 2 0 1 4 . . / 1 1 3 0 . . / 0 0 4 ? . .'), mark: ['4D'], say: '<p>When you replace your <b>last hidden card</b>, you go out. Everyone else gets one more turn, then all cards are turned over.</p><p>Be careful: if you went out and aren\u2019t strictly lowest, <b>your score doubles</b>.</p>' },
+  { title: 'Winning', say: '<p>Scores add up round by round. When someone reaches <b>100</b>, the game ends and the <b>lowest total wins</b>.</p><p>That\u2019s the whole game. You\u2019re ready to play.</p>' }];
+const cells = (see, mark, can) => `<div class="tb">${see.map((v, i) => v === EMPTY ? '<span></span>' : `<button data-sim="${i}" ${can?.(i) ? '' : 'disabled'} class="${mark?.includes(place(i)) ? 'best' : can?.(i) ? 'ask' : ''}" aria-label="${place(i)}: ${v === HIDDEN ? 'hidden' : v}">${face(v)}</button>`).join('')}</div>`;
+const page = h => { $('lesson').innerHTML = h; return true; };
+function drawWalk() { // true when this drew the page, false for a winning example
+  const t = S.tip, on = !!S.walk; document.body.classList.toggle('walking', on); document.querySelector('header h1').textContent = on ? 'Learn' : 'SeaFlo with tips'; $('walk').hidden = !on || S.walk === 'menu' || !!t.end; if (!on) return false; $('backBar').hidden = true;
+  const at = LESSONS.findIndex(l => l.id === t.id), n = Math.min(t.rule || 0, RULES.length - 1); $('walk').querySelector('i').style.width = 100 * (S.walk === 'win' ? at / LESSONS.length : n / RULES.length) + '%';
+  if (S.walk === 'menu') return page(`<h3>What do you want to learn?</h3><div class="pickWalk"><button data-tip="rules"><b>Learn the game</b><span>New here? Play through one turn. About 2 minutes.</span></button><button data-tip="win"><b>Learn to win</b><span>${LESSONS.length} short puzzles on the best moves.${S.learned.length ? ` You\u2019ve done ${S.learned.length}.` : ''}</span></button></div>`);
+  if (t.end) return page(S.walk === 'win' ? '<h3>You know the winning moves</h3><p>Try them with tips on. The coach stops you before a costly move and shows a better one.</p><div class="row"><button class="main" data-tip="play">Play with tips</button><button data-tip="home">Back to SeaFlo</button></div>' : '<h3>You know how to play</h3><p>Jump into a game, or learn how to win first.</p><div class="row"><button class="main" data-tip="home">Play</button><button data-tip="win">Learn to win</button></div>');
+  if (S.walk === 'win') return false;
+  const p = RULES[n]; if (!sim || sim.n !== n) { const old = sim?.see ? sim : { see: DEAL.map((v, i) => i % 5 ? HIDDEN : v), hand: 5, from: 0, put: 2 }; sim = p.start ? { ...p.start({ ...old, see: [...old.see] }), n } : { n }; }
+  const s = sim, ok = !p.done || p.done(s), see = p.board ? p.board() : s.see, pile = (k, v, l) => `<button data-choose="${k}" ${ok ? 'disabled' : ''}>${face(v)}<span>${l}</span></button>`;
+  return page(`<h3>${p.title}</h3>${p.piles ? `<div class="simPiles">${pile('draw', HIDDEN, 'Deck')}${pile('take', s.top, 'Discard')}<div>${face(s.hand)}<span>Your card</span></div></div>` : s.hand != null && p.start ? `<div class="held">${face(s.hand)}<span>In your hand</span></div>` : ''}${see ? cells(see, p.mark, p.can && !ok ? i => p.can(s, i) : null) : ''}<div aria-live="polite" class="text">${typeof p.say === 'function' ? p.say(s) : p.say}${s.nudge && !ok ? `<p class="wrong">${p.nudge}</p>` : ''}</div><div class="row">${n ? '<button data-tip="prev">Back</button>' : ''}${p.throwOut && !ok ? '<button data-choose="discard">Discard it</button>' : `<button class="main" data-tip="fwd" ${ok ? '' : 'disabled'}>${n + 1 < RULES.length ? 'Next' : 'Finish'}</button>`}</div>`);
+}
 function drawTips() {
+  if (drawWalk()) return;
   const t = S.tip, n = Math.max(0, LESSONS.findIndex(l => l.id === t.id)), l = LESSONS[n], s = l.steps[t.step] || l.steps[0], done = t.pick !== null, ok = s.ok.includes(t.pick), fine = s.fine?.includes(t.pick);
   const cls = k => done && s.ok.includes(k) ? 'best' : done && k === t.pick ? 'pick' : '', opts = s.kind === 'take' ? ['take', 'draw'] : s.kind === 'out' ? ['go', 'wait'] : ['discard'];
   $('backBar').hidden = !S.back; $('backBar').firstElementChild.textContent = S.back === 'practice' ? 'Back to practice' : 'Back to your game';
@@ -216,11 +248,17 @@ $('tips').onchange = e => { if (e.target.id === 'pickTip') setTip(e.target.value
 $('tips').onclick = e => {
   const b = e.target.closest('button'); if (!b) return; const t = S.tip, n = LESSONS.findIndex(l => l.id === t.id), l = LESSONS[n];
   if (b.dataset.pick) { t.pick = b.dataset.pick; if (t.step === l.steps.length - 1 && !S.learned.includes(l.id)) S.learned.push(l.id); draw(); return $('lesson').scrollIntoView({ block: innerWidth < 900 ? 'end' : 'nearest' }); }
-  const k = b.dataset.tip; if (k === 'back') return go(S.back); if (k === 'next') return t.step + 1 < l.steps.length ? setTip(l.id, t.step + 1) : setTip(LESSONS[(n + 1) % LESSONS.length].id); if (k) setTip(k);
+  const k = b.dataset.tip; if (k === 'home') return goHome(); if (k === 'exit') { S.walk = 'menu'; S.tip = { rule: 0, id: LESSONS[0].id, step: 0, pick: null }; return draw(); } if (k === 'play') { S.walk = false; S.tip = { id: LESSONS[0].id, step: 0, pick: null }; return go('play'); }
+  if (b.dataset.sim) { RULES[sim.n].tap(sim, +b.dataset.sim); return draw(); } if (b.dataset.choose) { RULES[sim.n].choose(sim, b.dataset.choose); return draw(); }
+  if (k === 'rules' || k === 'win') { S.walk = k; sim = null; S.tip = { rule: 0, id: k === 'win' ? (LESSONS.find(l => !S.learned.includes(l.id)) || LESSONS[0]).id : LESSONS[0].id, step: 0, pick: null }; draw(); return scrollTo(0, 0); }
+  if (k === 'fwd' || k === 'prev') { const i = (t.rule || 0) + (k === 'fwd' ? 1 : -1); S.tip = { ...t, rule: i, end: i >= RULES.length }; draw(); return scrollTo(0, 0); }
+  if (k === 'next' && S.walk === 'win' && t.step + 1 === l.steps.length && n + 1 === LESSONS.length) { S.tip = { end: true, id: l.id, step: 0, pick: null }; draw(); return scrollTo(0, 0); }
+  if (k === 'back') return go(S.back); if (k === 'next') return t.step + 1 < l.steps.length ? setTip(l.id, t.step + 1) : setTip(LESSONS[(n + 1) % LESSONS.length].id); if (k) setTip(k);
 };
 
 // ---- events ----
-const go = t => { ask = null; if (t === S.back) { ask = held; } if (t !== 'tips' && t !== 'help') { S.back = ''; held = null; } S.tab = t; lowered = false; clearTimeout(timer); if (t === 'play') { if (!S.play) return newGame(); if (S.play.phase === 'wait') { if (S.play.g.turn) return begin(); return sets(); } } if (t === 'practice' && !S.quiz) return nextQuestion(); draw(); };
+const goHome = () => { save(); location.href = HOME; }; $('toHome').onclick = () => { S.walk = false; goHome(); };
+const go = t => { ask = null; if (t === S.back) { ask = held; } if (t !== 'tips' && t !== 'help') { S.back = ''; held = null; } if (t !== 'tips') { S.walk = false; document.body.classList.remove('walking'); document.querySelector('header h1').textContent = 'SeaFlo with tips'; } S.tab = t; lowered = false; clearTimeout(timer); if (t === 'play') { if (!S.play) return newGame(); if (S.play.phase === 'wait') { if (S.play.g.turn) return begin(); return sets(); } } if (t === 'practice' && !S.quiz) return nextQuestion(); draw(); };
 $('tabPlay').onclick = () => go('play'); $('tabPractice').onclick = () => go('practice'); $('tabHelp').onclick = () => go('help'); $('tabTips').onclick = () => go('tips');
 $('kinds').onclick = e => { const k = e.target.dataset.kind; if (k) { S.kind = k; nextQuestion(); } };
 $('table').onclick = e => { const b = e.target.closest('button'); if (b?.id === 'deck') tapDeck(); if (b?.id === 'discard') tapDiscard(); };
@@ -231,6 +269,6 @@ $('say').onclick = e => {
 };
 for (const [id, k] of [['setPlayers', 'players'], ['setLevel', 'level'], ['setCoach', 'coach'], ['setSpeed', 'speed']]) $(id).onchange = e => { S.set[k] = k === 'coach' ? e.target.value : +e.target.value; save(); };
 $('newGame').onclick = () => { ask = null; newGame(); $('more').open = false; scrollTo(0, 0); };
-const start = d => { load(d); for (const [id, k] of [['setPlayers', 'players'], ['setLevel', 'level'], ['setCoach', 'coach'], ['setSpeed', 'speed']]) $(id).value = S.set[k]; go(S.tab); };
+const start = d => { load(d); for (const [id, k] of [['setPlayers', 'players'], ['setLevel', 'level'], ['setCoach', 'coach'], ['setSpeed', 'speed']]) $(id).value = S.set[k]; const to = location.hash.slice(1); if (to) history.replaceState(null, '', location.pathname); if (to === 'learn') { S.walk = 'menu'; S.tip = { rule: 0, id: LESSONS[0].id, step: 0, pick: null }; go('tips'); } else { if (S.walk === true) S.walk = 'menu'; go(['play', 'practice', 'tips'].includes(to) ? to : S.tab); } };
 self.claude?.hot?.snapshot?.(() => S); if (self.claude?.hot?.ready) self.claude.hot.ready(start); else start(self.claude?.hot?.data);
 }

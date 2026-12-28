@@ -1,11 +1,9 @@
 # SeaFlo
 
-A card game of swapping, matching and sliding. Lowest score wins.
+A card game of swapping, matching and sliding. Lowest score wins. Play in the browser against bots or with friends.
 
-Play against bots or with friends in the browser. Works offline once opened (bots only).
-
-- `index.html`: the game. **Play with friends** opens a room with a 4-letter code.
-- `coach.html`: practice, with feedback on wrong moves.
+- `index.html`: the game. **Play with friends** opens a room with a 4-letter code for up to 8 players.
+- `coach.html`: learn the game, learn to win, and play with tips.
 - `src/`: the readable source. The pages at the top are built from it.
 
-One player's device hosts each room and connects directly to the others through [PeerJS](https://peerjs.com) (MIT).
+One player's device runs each room and connects to the others through [PeerJS](https://peerjs.com) (MIT). Works offline against bots once opened.
