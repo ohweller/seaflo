@@ -211,7 +211,8 @@ const Rules = {
     return see;
   },
   removeSet(g, player, line, downFirst) { const b = g.boards[player], v = b.see[line[0]]; Rules.slide(b.see, line, downFirst, [b.card, b.id]); if (v > 0) (g.sets ||= [])[player] = (g.sets[player] || 0) + 1; g.pile.push(...line.map(() => v)); return v; },
-  discard(g, card, removed) { g.pile.push(card); g.puff = SETUP.puffer > 0 && card >= SETUP.puffer && !removed && (g.stung[(g.turn + 1) % g.boards.length] || 0) < SETUP.puffs; if (removed) { const n = g.pile.length; [g.pile[n - 1], g.pile[n - 2]] = [g.pile[n - 2], g.pile[n - 1]]; } },
+  discard(g, card, removed) { if (removed) g.pile.splice(-SETUP.set, 0, card); else g.pile.push(card); // a set removed this turn stays on top
+    g.puff = SETUP.puffer > 0 && card >= SETUP.puffer && !removed && (g.stung[(g.turn + 1) % g.boards.length] || 0) < SETUP.puffs; },
   settled(see) { // fewest points after removing every set
     const line = Rules.findSet(see); if (!line) return see.reduce((s, v) => v < HIDDEN ? s + val(v) : s, 0);
     return Math.min(Rules.settled(Rules.slide([...see], line, false)), Rules.settled(Rules.slide([...see], line, true)));
@@ -341,7 +342,7 @@ class Coach {
 
 // Plays the rest of the current player's turn, calling log(step) as it goes.
 function playTurn(g, noise = 0, log = () => {}, w = BEST) {
-  Rules.begin(g); const p = g.turn, b = g.boards[p]; let c = new Coach(g, noise, w), card, slot, removed = false;
+  Rules.begin(g); const p = g.turn, b = g.boards[p]; let c = new Coach(g, noise, w), card, slot, removed = false, cleared = false;
   const calm = !noise || Math.random() > noise / 14; // weaker bots forget the twists more often
   if (Rules.mayCharge(g) && calm && c.points + c.mean * c.hiddenN < c.rival - 14) { Rules.charge(g); log({ do: 'charge' }); c = new Coach(g, noise, w); }
   const forced = g.puff;
@@ -354,11 +355,11 @@ function playTurn(g, noise = 0, log = () => {}, w = BEST) {
   }
   const put = (what, i) => {
     const was = b.see[i], out = Rules.replace(g, i, card); log({ do: what, card, slot: i, out, was }); card = out; removed = false;
-    for (let line; (line = Rules.findSet(b.see));) { const o = [false, true].map(d => Rules.slide([...b.see], line, d)), v = Rules.removeSet(g, p, line, new Coach(g).downFirst(o[0], o[1])); removed = true; log({ do: 'set', card: v }); }
+    for (let line; (line = Rules.findSet(b.see));) { const o = [false, true].map(d => Rules.slide([...b.see], line, d)), v = Rules.removeSet(g, p, line, new Coach(g).downFirst(o[0], o[1])); removed = cleared = true; log({ do: 'set', card: v }); }
   };
   if (slot < 0) log({ do: 'pass', card });
   else { put('put', slot); const next = SETUP.swaps === 1 ? -1 : new Coach(g, noise, w).second(card, removed ? -1 : slot, false, forced); if (next >= 0) put(!removed && next === slot ? 'back' : 'then', next); }
-  Rules.discard(g, card, removed); log({ do: 'discard', card }); if (Rules.whirl(g, card)) log({ do: 'whirl' }); Rules.endTurn(g);
+  Rules.discard(g, card, cleared); log({ do: 'discard', card }); if (Rules.whirl(g, card)) log({ do: 'whirl' }); Rules.endTurn(g);
 }
 if (typeof module !== 'undefined') module.exports = { HOUSE, useSetup, HIDDEN, EMPTY, MEAN, COUNT, at, Rules, Coach, playTurn, BEST };
 </script>
@@ -582,7 +583,7 @@ const tap = i => {
 };
 const put = i => V.phase === 'dive' ? diveFlip(i) : V.turn === ME && S.game.turn?.hand != null && act(async my => {
   const x = S.game, t = x.turn, v = t.hand, second = t.phase === 'second', from = at2('hand'), to = cell(ME, i), out = Rules.replace(x.g, i, v);
-  x.turn = { phase: 'sets', hand: out, after: second || SETUP.swaps === 1, from: i, forced: t.forced }; tell(ME, [snap({ do: second ? 'then' : 'put', card: v, slot: i, out })]); await fly(v, from, to, 260); if (my === run) sets(my);
+  x.turn = { phase: 'sets', hand: out, after: second || SETUP.swaps === 1, from: i, forced: t.forced, removed: t.removed }; tell(ME, [snap({ do: second ? 'then' : 'put', card: v, slot: i, out })]); await fly(v, from, to, 260); if (my === run) sets(my);
 });
 async function sets(my) {
   const x = S.game, g = x.g, t = x.turn, b = g.boards[ME], line = Rules.findSet(b.see); busy = true; sync({ hand: t.hand, phase: 'wait', set: line, who: ME, msg: line ? `${WORD[SETUP.set]} ${num(b.see[line[0]])}s!` : V.msg, sub: '' });
@@ -650,7 +651,7 @@ async function endRound(my) {
 }
 
 // ---- menus ----
-const RULES = () => `<h2 id="dlgT">How to play</h2><ol><li>Take the top discard, or draw from the deck.</li><li>Put it on any of your cards. That card comes out.</li><li>${SETUP.swaps === 1 ? 'Discard the card that came out. That ends your turn.' : 'Put the card that came out somewhere else, put it straight back, or discard it. Discarding ends your turn.'}</li></ol><ul><li>Drew something useless? Discard it to pass.</li><li>${WORD[SETUP.set]} equal cards touching in a ${{ both: 'row or column', rows: 'row', cols: 'column' }[SETUP.match]} are removed, even negatives. The rest slide left and down.</li><li>When someone has no hidden cards, everyone else gets ${SETUP.last === 1 ? 'one more turn' : 'two more turns'}.</li>${SETUP.double ? '<li>The player who went out scores double unless they are strictly lowest.</li>' : ''}<li>${SETUP.target ? `When someone reaches ${SETUP.target}, the lowest total wins.` : 'The game is one round. Lowest score wins.'}</li></ul>${active(SETUP).length ? `<h2>Fun twists</h2>${twistList(SETUP)}` : ''}<p>The deck has five \u22122s, ten \u22121s, fifteen 0s and ten each of 1 to 12.</p><button class="main" data-do="close">Got it</button>`;
+const RULES = () => `<h2 id="dlgT">How to play</h2><ol><li>Take the top discard, or draw from the deck.</li><li>Put it on any of your cards. That card comes out.</li><li>${SETUP.swaps === 1 ? 'Discard the card that came out. That ends your turn.' : 'Put the card that came out somewhere else, put it straight back, or discard it. Discarding ends your turn.'}</li></ol><ul><li>Drew something useless? Discard it to pass.</li><li>${WORD[SETUP.set]} equal cards touching in a ${{ both: 'row or column', rows: 'row', cols: 'column' }[SETUP.match]} are removed, even negatives. They go on top of the discard pile, above your last card, and the rest slide left and down.</li><li>When someone has no hidden cards, everyone else gets ${SETUP.last === 1 ? 'one more turn' : 'two more turns'}.</li>${SETUP.double ? '<li>The player who went out scores double unless they are strictly lowest.</li>' : ''}<li>${SETUP.target ? `When someone reaches ${SETUP.target}, the lowest total wins.` : 'The game is one round. Lowest score wins.'}</li></ul>${active(SETUP).length ? `<h2>Fun twists</h2>${twistList(SETUP)}` : ''}<p>The deck has five \u22122s, ten \u22121s, fifteen 0s and ten each of 1 to 12.</p><button class="main" data-do="close">Got it</button>`;
 const dialog = h => { const d = $('dlg'); d.innerHTML = h; if (!d.open) d.showModal(); d.scrollTop = 0; };
 const same = (p, q) => Object.keys(HOUSE).every(k => p[k] === q[k]), kindOf = x => x.online ? 'friends' : same(x.setup, HOUSE) && x.levels.filter(Boolean).every((l, _, q) => l === q[0]) ? x.levels.find(Boolean) : 'custom';
 const NUM = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven'], times = k => k === 1 ? 'Once' : k === 2 ? 'Twice' : `${NUM[k][0].toUpperCase()}${NUM[k].slice(1)} times`;

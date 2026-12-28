@@ -135,7 +135,7 @@ details .set{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 12px;
   <h2>How a turn works</h2>
   <ol><li>Take the top discard, or draw from the deck.</li><li>Put that card on any of yours. The card that was there comes out.</li><li>Put the card that came out on another spot, put it straight back, or discard it. Discarding ends your turn.</li></ol>
   <p>If you draw a card you can't use, tap the discard pile to pass.</p>
-  <ul><li>Three equal cards touching in a row or column are removed. The rest slide left and down, in the order you pick.</li><li>When someone has no hidden cards, everyone else gets one more turn.</li><li>The player who went out scores double unless they are strictly lowest.</li><li>The game ends when someone reaches 100. Lowest total wins.</li></ul>
+  <ul><li>Three equal cards touching in a row or column are removed. They go on top of the discard pile, above your last card, and the rest slide left and down, in the order you pick.</li><li>When someone has no hidden cards, everyone else gets one more turn.</li><li>The player who went out scores double unless they are strictly lowest.</li><li>The game ends when someone reaches 100. Lowest total wins.</li></ul>
   <h2>How the coach works</h2>
   <p class="soft">The coach is a computer strategy that won about 90% of simulated 3-player games against casual players. Its point values are estimates, and it works from slightly different numbers than the Tips page, so a difference of a point or two is a toss-up. It never looks at hidden cards. Unofficial fan project with house rules.</p>
 </section>
@@ -250,7 +250,8 @@ const Rules = {
     return see;
   },
   removeSet(g, player, line, downFirst) { const b = g.boards[player], v = b.see[line[0]]; Rules.slide(b.see, line, downFirst, [b.card, b.id]); g.pile.push(v, v, v); return v; },
-  discard(g, card, removed) { g.pile.push(card); if (removed) { const n = g.pile.length; [g.pile[n - 1], g.pile[n - 2]] = [g.pile[n - 2], g.pile[n - 1]]; } },
+  discard(g, card, removed) { if (removed) g.pile.splice(-3, 0, card); else g.pile.push(card); // a set removed this turn stays on top
+    },
   settled(see) { // fewest points after removing every set
     const line = Rules.findSet(see); if (!line) return see.reduce((s, v) => v < HIDDEN ? s + v : s, 0);
     return Math.min(Rules.settled(Rules.slide([...see], line, false)), Rules.settled(Rules.slide([...see], line, true)));
@@ -351,15 +352,15 @@ class Coach {
 
 // Plays the rest of the current player's turn, calling log(step) as it goes.
 function playTurn(g, noise = 0, log = () => {}) {
-  const p = g.turn, b = g.boards[p]; let c = new Coach(g, noise), t = c.take(), card, slot, removed = false;
+  const p = g.turn, b = g.boards[p]; let c = new Coach(g, noise), t = c.take(), card, slot, removed = false, cleared = false;
   if (t.take) { card = g.pile.pop(); slot = t.slot; log({ do: 'take', card }); } else { card = Rules.draw(g); slot = c.place(card); log({ do: 'draw', card }); }
   const put = (what, i) => {
     const was = b.see[i], out = Rules.replace(g, i, card); log({ do: what, card, slot: i, out, was }); card = out; removed = false;
-    for (let line; (line = Rules.findSet(b.see));) { const o = [false, true].map(d => Rules.slide([...b.see], line, d)), v = Rules.removeSet(g, p, line, new Coach(g).downFirst(o[0], o[1])); removed = true; log({ do: 'set', card: v }); }
+    for (let line; (line = Rules.findSet(b.see));) { const o = [false, true].map(d => Rules.slide([...b.see], line, d)), v = Rules.removeSet(g, p, line, new Coach(g).downFirst(o[0], o[1])); removed = cleared = true; log({ do: 'set', card: v }); }
   };
   if (slot < 0) log({ do: 'pass', card });
   else { put('put', slot); const next = new Coach(g).second(card, removed ? -1 : slot); if (next >= 0) put(!removed && next === slot ? 'back' : 'then', next); }
-  Rules.discard(g, card, removed); log({ do: 'discard', card }); Rules.endTurn(g);
+  Rules.discard(g, card, cleared); log({ do: 'discard', card }); Rules.endTurn(g);
 }
 if (typeof module !== 'undefined') module.exports = { ROWS, COLS, CARDS, HIDDEN, EMPTY, MEAN, COUNT, at, Rules, Coach, playTurn };
 </script>
@@ -487,7 +488,7 @@ function odds(x, c, outSlot, stay) { // { low: chance of being lowest, out, wait
   const me = g.turn, r = { n: 0, low: 0, out: 0, wait: 0, diff: 0, sq: 0 };
   const deal = () => { const pool = [...g.deck]; g.boards.forEach(b => b.see.forEach((v, i) => { if (v === HIDDEN) pool.push(b.card[i]); })); for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; } const b = g.boards.map(b => b.see.map(v => v === HIDDEN ? pool.pop() : v === EMPTY ? 0 : v)); return () => ({ ...g, pile: [...g.pile], deck: [...pool], boards: g.boards.map((q, p) => ({ card: [...b[p]], see: [...q.see], id: [...q.id] })) }); };
   const play = (s, k) => { // finish this turn with choice k, then the round
-    let card = x.hand, gone = !!x.removed; const put = i => { card = Rules.replace(s, i, card); gone = false; for (let l; (l = Rules.findSet(s.boards[me].see));) { const o = [false, true].map(d => Rules.slide([...s.boards[me].see], l, d)); Rules.removeSet(s, me, l, new Coach(s).downFirst(o[0], o[1])); gone = true; } };
+    let card = x.hand, gone = !!x.removed; const put = i => { card = Rules.replace(s, i, card); for (let l; (l = Rules.findSet(s.boards[me].see));) { const o = [false, true].map(d => Rules.slide([...s.boards[me].see], l, d)); Rules.removeSet(s, me, l, new Coach(s).downFirst(o[0], o[1])); gone = true; } };
     if (k !== 'discard') { put(k); if (x.phase === 'place') { const n = new Coach(s).second(card, gone ? -1 : k); if (n >= 0) put(n); } } Rules.discard(s, card, gone); Rules.endTurn(s); while (!s.over) playTurn(s, s.turn === me ? 0 : noise);
     return [s.score[me], s.score.reduce((q, v, p) => p === me ? q : q + v, 0) / (s.score.length - 1), s.raw[me] < Math.min(...s.raw.filter((_, p) => p !== me))]; };
   r.more = () => { const copy = deal(), a = play(copy(), outSlot), b = play(copy(), stay), d = (b[0] - b[1]) - (a[0] - a[1]); r.n++; r.low += a[2]; r.out += a[0]; r.wait += b[0]; r.diff += d; r.sq += d * d; };
@@ -591,7 +592,7 @@ function tapDiscard() {
 function tapDeck() { const x = cur(); if (x && !ask && !x.done && x.phase === 'take') judge('draw', () => { x.hand = Rules.draw(x.g); x.phase = 'place'; draw(); }); }
 function tapSlot(i) {
   const x = cur(); if (!x || ask || x.done || (x.phase !== 'place' && x.phase !== 'second')) return;
-  judge(i, () => { const second = x.phase === 'second'; x.hand = Rules.replace(x.g, i, x.hand); x.from = i; x.removed = false; x.after = second ? 'finish' : 'second'; sets(); });
+  judge(i, () => { const second = x.phase === 'second'; x.hand = Rules.replace(x.g, i, x.hand); x.from = i; x.after = second ? 'finish' : 'second'; sets(); });
 }
 function sets() { // remove sets, asking for the slide when it matters
   const x = S.play, b = x.g.boards[0], line = Rules.findSet(b.see); if (!line) { if (x.after === 'finish') return finishTurn(); x.phase = 'second'; return draw(); }

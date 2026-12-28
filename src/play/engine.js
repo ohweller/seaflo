@@ -62,7 +62,8 @@ const Rules = {
     return see;
   },
   removeSet(g, player, line, downFirst) { const b = g.boards[player], v = b.see[line[0]]; Rules.slide(b.see, line, downFirst, [b.card, b.id]); if (v > 0) (g.sets ||= [])[player] = (g.sets[player] || 0) + 1; g.pile.push(...line.map(() => v)); return v; },
-  discard(g, card, removed) { g.pile.push(card); g.puff = SETUP.puffer > 0 && card >= SETUP.puffer && !removed && (g.stung[(g.turn + 1) % g.boards.length] || 0) < SETUP.puffs; if (removed) { const n = g.pile.length; [g.pile[n - 1], g.pile[n - 2]] = [g.pile[n - 2], g.pile[n - 1]]; } },
+  discard(g, card, removed) { if (removed) g.pile.splice(-SETUP.set, 0, card); else g.pile.push(card); // a set removed this turn stays on top
+    g.puff = SETUP.puffer > 0 && card >= SETUP.puffer && !removed && (g.stung[(g.turn + 1) % g.boards.length] || 0) < SETUP.puffs; },
   settled(see) { // fewest points after removing every set
     const line = Rules.findSet(see); if (!line) return see.reduce((s, v) => v < HIDDEN ? s + val(v) : s, 0);
     return Math.min(Rules.settled(Rules.slide([...see], line, false)), Rules.settled(Rules.slide([...see], line, true)));
@@ -192,7 +193,7 @@ class Coach {
 
 // Plays the rest of the current player's turn, calling log(step) as it goes.
 function playTurn(g, noise = 0, log = () => {}, w = BEST) {
-  Rules.begin(g); const p = g.turn, b = g.boards[p]; let c = new Coach(g, noise, w), card, slot, removed = false;
+  Rules.begin(g); const p = g.turn, b = g.boards[p]; let c = new Coach(g, noise, w), card, slot, removed = false, cleared = false;
   const calm = !noise || Math.random() > noise / 14; // weaker bots forget the twists more often
   if (Rules.mayCharge(g) && calm && c.points + c.mean * c.hiddenN < c.rival - 14) { Rules.charge(g); log({ do: 'charge' }); c = new Coach(g, noise, w); }
   const forced = g.puff;
@@ -205,10 +206,10 @@ function playTurn(g, noise = 0, log = () => {}, w = BEST) {
   }
   const put = (what, i) => {
     const was = b.see[i], out = Rules.replace(g, i, card); log({ do: what, card, slot: i, out, was }); card = out; removed = false;
-    for (let line; (line = Rules.findSet(b.see));) { const o = [false, true].map(d => Rules.slide([...b.see], line, d)), v = Rules.removeSet(g, p, line, new Coach(g).downFirst(o[0], o[1])); removed = true; log({ do: 'set', card: v }); }
+    for (let line; (line = Rules.findSet(b.see));) { const o = [false, true].map(d => Rules.slide([...b.see], line, d)), v = Rules.removeSet(g, p, line, new Coach(g).downFirst(o[0], o[1])); removed = cleared = true; log({ do: 'set', card: v }); }
   };
   if (slot < 0) log({ do: 'pass', card });
   else { put('put', slot); const next = SETUP.swaps === 1 ? -1 : new Coach(g, noise, w).second(card, removed ? -1 : slot, false, forced); if (next >= 0) put(!removed && next === slot ? 'back' : 'then', next); }
-  Rules.discard(g, card, removed); log({ do: 'discard', card }); if (Rules.whirl(g, card)) log({ do: 'whirl' }); Rules.endTurn(g);
+  Rules.discard(g, card, cleared); log({ do: 'discard', card }); if (Rules.whirl(g, card)) log({ do: 'whirl' }); Rules.endTurn(g);
 }
 if (typeof module !== 'undefined') module.exports = { HOUSE, useSetup, HIDDEN, EMPTY, MEAN, COUNT, at, Rules, Coach, playTurn, BEST };

@@ -47,7 +47,8 @@ const Rules = {
     return see;
   },
   removeSet(g, player, line, downFirst) { const b = g.boards[player], v = b.see[line[0]]; Rules.slide(b.see, line, downFirst, [b.card, b.id]); g.pile.push(v, v, v); return v; },
-  discard(g, card, removed) { g.pile.push(card); if (removed) { const n = g.pile.length; [g.pile[n - 1], g.pile[n - 2]] = [g.pile[n - 2], g.pile[n - 1]]; } },
+  discard(g, card, removed) { if (removed) g.pile.splice(-3, 0, card); else g.pile.push(card); // a set removed this turn stays on top
+    },
   settled(see) { // fewest points after removing every set
     const line = Rules.findSet(see); if (!line) return see.reduce((s, v) => v < HIDDEN ? s + v : s, 0);
     return Math.min(Rules.settled(Rules.slide([...see], line, false)), Rules.settled(Rules.slide([...see], line, true)));
@@ -148,14 +149,14 @@ class Coach {
 
 // Plays the rest of the current player's turn, calling log(step) as it goes.
 function playTurn(g, noise = 0, log = () => {}) {
-  const p = g.turn, b = g.boards[p]; let c = new Coach(g, noise), t = c.take(), card, slot, removed = false;
+  const p = g.turn, b = g.boards[p]; let c = new Coach(g, noise), t = c.take(), card, slot, removed = false, cleared = false;
   if (t.take) { card = g.pile.pop(); slot = t.slot; log({ do: 'take', card }); } else { card = Rules.draw(g); slot = c.place(card); log({ do: 'draw', card }); }
   const put = (what, i) => {
     const was = b.see[i], out = Rules.replace(g, i, card); log({ do: what, card, slot: i, out, was }); card = out; removed = false;
-    for (let line; (line = Rules.findSet(b.see));) { const o = [false, true].map(d => Rules.slide([...b.see], line, d)), v = Rules.removeSet(g, p, line, new Coach(g).downFirst(o[0], o[1])); removed = true; log({ do: 'set', card: v }); }
+    for (let line; (line = Rules.findSet(b.see));) { const o = [false, true].map(d => Rules.slide([...b.see], line, d)), v = Rules.removeSet(g, p, line, new Coach(g).downFirst(o[0], o[1])); removed = cleared = true; log({ do: 'set', card: v }); }
   };
   if (slot < 0) log({ do: 'pass', card });
   else { put('put', slot); const next = new Coach(g).second(card, removed ? -1 : slot); if (next >= 0) put(!removed && next === slot ? 'back' : 'then', next); }
-  Rules.discard(g, card, removed); log({ do: 'discard', card }); Rules.endTurn(g);
+  Rules.discard(g, card, cleared); log({ do: 'discard', card }); Rules.endTurn(g);
 }
 if (typeof module !== 'undefined') module.exports = { ROWS, COLS, CARDS, HIDDEN, EMPTY, MEAN, COUNT, at, Rules, Coach, playTurn };

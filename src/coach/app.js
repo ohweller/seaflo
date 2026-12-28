@@ -64,7 +64,7 @@ function odds(x, c, outSlot, stay) { // { low: chance of being lowest, out, wait
   const me = g.turn, r = { n: 0, low: 0, out: 0, wait: 0, diff: 0, sq: 0 };
   const deal = () => { const pool = [...g.deck]; g.boards.forEach(b => b.see.forEach((v, i) => { if (v === HIDDEN) pool.push(b.card[i]); })); for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; } const b = g.boards.map(b => b.see.map(v => v === HIDDEN ? pool.pop() : v === EMPTY ? 0 : v)); return () => ({ ...g, pile: [...g.pile], deck: [...pool], boards: g.boards.map((q, p) => ({ card: [...b[p]], see: [...q.see], id: [...q.id] })) }); };
   const play = (s, k) => { // finish this turn with choice k, then the round
-    let card = x.hand, gone = !!x.removed; const put = i => { card = Rules.replace(s, i, card); gone = false; for (let l; (l = Rules.findSet(s.boards[me].see));) { const o = [false, true].map(d => Rules.slide([...s.boards[me].see], l, d)); Rules.removeSet(s, me, l, new Coach(s).downFirst(o[0], o[1])); gone = true; } };
+    let card = x.hand, gone = !!x.removed; const put = i => { card = Rules.replace(s, i, card); for (let l; (l = Rules.findSet(s.boards[me].see));) { const o = [false, true].map(d => Rules.slide([...s.boards[me].see], l, d)); Rules.removeSet(s, me, l, new Coach(s).downFirst(o[0], o[1])); gone = true; } };
     if (k !== 'discard') { put(k); if (x.phase === 'place') { const n = new Coach(s).second(card, gone ? -1 : k); if (n >= 0) put(n); } } Rules.discard(s, card, gone); Rules.endTurn(s); while (!s.over) playTurn(s, s.turn === me ? 0 : noise);
     return [s.score[me], s.score.reduce((q, v, p) => p === me ? q : q + v, 0) / (s.score.length - 1), s.raw[me] < Math.min(...s.raw.filter((_, p) => p !== me))]; };
   r.more = () => { const copy = deal(), a = play(copy(), outSlot), b = play(copy(), stay), d = (b[0] - b[1]) - (a[0] - a[1]); r.n++; r.low += a[2]; r.out += a[0]; r.wait += b[0]; r.diff += d; r.sq += d * d; };
@@ -168,7 +168,7 @@ function tapDiscard() {
 function tapDeck() { const x = cur(); if (x && !ask && !x.done && x.phase === 'take') judge('draw', () => { x.hand = Rules.draw(x.g); x.phase = 'place'; draw(); }); }
 function tapSlot(i) {
   const x = cur(); if (!x || ask || x.done || (x.phase !== 'place' && x.phase !== 'second')) return;
-  judge(i, () => { const second = x.phase === 'second'; x.hand = Rules.replace(x.g, i, x.hand); x.from = i; x.removed = false; x.after = second ? 'finish' : 'second'; sets(); });
+  judge(i, () => { const second = x.phase === 'second'; x.hand = Rules.replace(x.g, i, x.hand); x.from = i; x.after = second ? 'finish' : 'second'; sets(); });
 }
 function sets() { // remove sets, asking for the slide when it matters
   const x = S.play, b = x.g.boards[0], line = Rules.findSet(b.see); if (!line) { if (x.after === 'finish') return finishTurn(); x.phase = 'second'; return draw(); }
