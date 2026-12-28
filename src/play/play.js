@@ -52,10 +52,11 @@ function keep() { // every player's device remembers its rooms for a day
 }
 const hurry = () => S.fast || queue.length > 1; // several moves waiting: catch up
 let pace = 1; // how long shown moves take: shorter with many players, shorter still when I am next
-const setPace = (x, p) => { pace = mine(p) ? 1 : x.g.turn === ME && !x.g.over ? .55 : x.names.length > 4 ? .75 : 1; };
+const setPace = (x, p) => { pace = mine(p) ? 1 : x.g.turn === ME && !x.g.over ? .55 : x.names.length > 6 ? .62 : x.names.length > 4 ? .75 : 1; };
 const wait = ms => new Promise(r => setTimeout(r, hurry() ? ms * .3 : ms * pace));
 
 // ---- drawing ----
+const fill = (el, html) => { if (el.drawn !== html || (html && !el.firstChild)) { el.drawn = html; el.innerHTML = html; } }; // redraw only what changed
 function board(el, see, ids, click, set) {
   const have = new Map([...el.children].map(e => [e.dataset.id, e]));
   see.forEach((v, i) => {
@@ -63,8 +64,8 @@ function board(el, see, ids, click, set) {
     if (!e && slot && have.has(slot.dataset.id) && !ids.includes(+slot.dataset.id)) { e = slot; have.delete(slot.dataset.id); e.dataset.id = id; } // new card in the same place
     have.delete(id); if (!e) { e = document.createElement(click === null ? 'div' : 'button'); e.dataset.id = id; el.append(e); }
     if (e.dataset.v !== String(v)) { e.innerHTML = face(v, e.dataset.v === undefined ? '' : 'flip'); e.dataset.v = v; }
-    e.dataset.i = i; e.style.transform = `translate(${Math.floor(i / ROWS) * 100}%,${i % ROWS * 100}%)`; e.className = set?.includes(i) ? 'set' : '';
-    if (click !== null) { e.disabled = !(typeof click === 'function' ? click(i) : click); e.setAttribute('aria-label', `Row ${i % ROWS + 1}, column ${Math.floor(i / ROWS) + 1}: ${v === HIDDEN ? 'hidden' : v}`); }
+    if (e.dataset.i !== String(i)) { e.dataset.i = i; e.style.transform = `translate(${Math.floor(i / ROWS) * 100}%,${i % ROWS * 100}%)`; } const cls = set?.includes(i) ? 'set' : ''; if (e.className !== cls) e.className = cls;
+    if (click !== null) { const off = !(typeof click === 'function' ? click(i) : click); if (e.disabled !== off) e.disabled = off; const said = i + ',' + v; if (e.said !== said) { e.said = said; e.setAttribute('aria-label', `Row ${i % ROWS + 1}, column ${Math.floor(i / ROWS) + 1}: ${v === HIDDEN ? 'hidden' : v}`); } }
   });
   for (const e of have.values()) e.remove();
 }
@@ -73,20 +74,20 @@ function ranks() { // the slide-out leaderboard
   $('lb').innerHTML = `<div class="top"><h2 id="lbT">Leaderboard</h2><button data-lb="close" aria-label="Close">\u00d7</button></div><p>Lowest wins. ${x.setup.target ? `Ends when someone reaches ${x.setup.target}.` : 'One round.'}</p>${order.map(p => `<div class="res${x.totals[p] === x.totals[order[0]] ? ' top1' : ''}"><b>${1 + x.totals.filter(t => t < x.totals[p]).length}. ${mine(p) ? 'You' : x.names[p]}${x.totals[p] === x.totals[order[0]] && x.totals[order[order.length - 1]] > x.totals[order[0]] ? CROWN : ''}</b><small>${past.length ? 'last round ' + num(past[past.length - 1][p]) : ''}</small><b>${num(x.totals[p])}</b><i style="--w:${Math.max(0, Math.min(100, 100 * x.totals[p] / top))}%"></i></div>`).join('')}`;
 }
 function show() { // V: { see[], id[], top, hand, turn, phase, msg, sub, set, who }
-  const x = S.game, my = V.turn === ME && !busy, ph = V.phase; $('where').innerHTML = `Round ${x.round}${FREE.length ? ` <small>${FREE.map(v => v + 's').join(', ').replace(/, ([^,]*)$/, ' and $1')} are worth 0</small>` : ''}`; for (const [k, v] of [['--r', ROWS], ['--c', COLS]]) document.documentElement.style.setProperty(k, v);
+  const x = S.game, my = V.turn === ME && !busy, ph = V.phase; fill($('where'), `Round ${x.round}${FREE.length ? ` <small>${FREE.map(v => v + 's').join(', ').replace(/, ([^,]*)$/, ' and $1')} are worth 0</small>` : ''}`); for (const [k, v] of [['--r', ROWS], ['--c', COLS]]) { const r = document.documentElement.style; if (r.getPropertyValue(k) !== String(v)) r.setProperty(k, v); }
   if ($('foes').children.length !== x.names.length - 1) { $('foes').innerHTML = x.names.slice(1).map((_, k) => (ME + k + 1) % x.names.length).map(p => `<div class="seat"><p><b>${x.names[p]}</b><small>${x.levels[p] ? LEVELS[x.levels[p]].name : ''}</small></p><em></em><div class="board" role="img"></div></div>`).join(''); $('foes').dataset.n = x.names.length - 1; $('foes').style.setProperty('--n', x.names.length - 1); }
   V.see.forEach((see, p) => { const you = mine(p), el = seatEl(p), sum = Rules.points({ see }); el.classList.toggle('on', V.turn === p); board(el.querySelector('.board'), see, V.id[p], !you ? null : ph === 'pick' ? i => Rules.mayFlip({ see }, i, x.g.extra?.[ME]) : my && ['place', 'second', 'dive', 'crab'].includes(ph) && spotOk, V.who === p ? V.set : null);
-    if (!you) { el.querySelector('b').textContent = x.names[p]; el.querySelector('small').textContent = x.levels[p] ? LEVELS[x.levels[p]].name : net()?.away?.includes(p) ? 'Away' : net()?.slow?.includes(p) ? 'Slow connection' : 'Friend'; el.classList.toggle('away', !x.levels[p] && /^(Away|Slow)/.test(el.querySelector('small').textContent)); el.querySelector('em').innerHTML = `<span>${num(sum)} showing</span> <span>${see.filter(v => v === HIDDEN).length} hidden</span>`; el.querySelector('.board').setAttribute('aria-label', `${x.names[p]}: ${pts(sum)} showing, ${see.filter(v => v === HIDDEN).length} hidden`); } else $('mine').textContent = `${num(sum)} showing, ${see.filter(v => v === HIDDEN).length} hidden`; });
+    if (!you) { const nm = el.querySelector('b'); if (nm.textContent !== x.names[p]) nm.textContent = x.names[p]; fill(el.querySelector('small'), x.levels[p] ? LEVELS[x.levels[p]].name : net()?.away?.includes(p) ? 'Away' : net()?.slow?.includes(p) ? 'Slow connection' : 'Friend'); el.classList.toggle('away', !x.levels[p] && /^(Away|Slow)/.test(el.querySelector('small').textContent)); fill(el.querySelector('em'), `<span>${num(sum)} showing</span> <span>${see.filter(v => v === HIDDEN).length} hidden</span>`); el.querySelector('.board').setAttribute('aria-label', `${x.names[p]}: ${pts(sum)} showing, ${see.filter(v => v === HIDDEN).length} hidden`); } else $('mine').textContent = `${num(sum)} showing, ${see.filter(v => v === HIDDEN).length} hidden`; });
   $('me').classList.toggle('go', my && ph !== 'take');
   const take = my && ph === 'take', drop = my && (ph === 'second' || ph === 'place' && !x.turn?.forced), html = [['deck', take, face(HIDDEN), 'Deck', 'Draw from the deck'], ['disc', take || drop, face(V.top), drop && V.taken && ph === 'place' ? 'Put back' : 'Discard', take ? `Take the ${V.top}` : 'Discard your card'], ['hand', false, face(V.hand), V.turn >= 0 && !mine(V.turn) ? x.names[V.turn] : 'Your card', 'Card in hand']];
-  $('piles').innerHTML = html.slice(0, 2).map(([id, can, f, t, a]) => `<button class="pile${can ? ' can' : ''}" id="${id}" ${can ? '' : 'disabled'} aria-label="${a}">${f}<span>${t}</span></button>`).join('');
-  $('hand').innerHTML = html[2][2] + `<span>${html[2][3]}</span>`;
+  fill($('piles'), html.slice(0, 2).map(([id, can, f, t, a]) => `<button class="pile${can ? ' can' : ''}" id="${id}" ${can ? '' : 'disabled'} aria-label="${a}">${f}<span>${t}</span></button>`).join(''));
+  fill($('hand'), html[2][2] + `<span>${html[2][3]}</span>`);
   const spot = 1 + x.totals.filter(t => t < x.totals[ME]).length, nth = n => n + (['th', 'st', 'nd', 'rd'][n] || 'th');
-  $('totals').innerHTML = `<button id="lbOpen" aria-label="Open the leaderboard"><small>Scores</small><b>${num(x.totals[ME])}</b><span>${x.round > 1 || x.scored ? nth(spot) + ' of ' + x.names.length : 'Leaderboard'}</span></button><div id="lbSide"><b>Game score</b><div>${x.names.map((_, k) => (ME + k) % x.names.length).map(p => `<p${V.turn === p ? ' class="on"' : ''}><span>${mine(p) ? 'You' : x.names[p]}</span><b>${num(x.totals[p])}</b></p>`).join('')}</div></div>`; if ($('lb').open) ranks();
-  const g = x.g, boom = g.count > 0 && g.ender < 0 && !g.over, laps = Math.ceil(g.count / x.names.length), last = !g.over && (g.ender >= 0 || boom), two = g.left > g.boards.length; $('last').hidden = !last; $('game').classList.toggle('ending', last);
+  fill($('totals'), `<button id="lbOpen" aria-label="Open the leaderboard"><small>Scores</small><b>${num(x.totals[ME])}</b><span>${x.round > 1 || x.scored ? nth(spot) + ' of ' + x.names.length : 'Leaderboard'}</span></button><div id="lbSide"><b>Game score</b><div>${x.names.map((_, k) => (ME + k) % x.names.length).map(p => `<p${V.turn === p ? ' class="on"' : ''}><span>${mine(p) ? 'You' : x.names[p]}</span><b>${num(x.totals[p])}</b></p>`).join('')}</div></div>`); if ($('lb').open) ranks();
+  const g = x.g, boom = g.count > 0 && g.ender < 0 && !g.over, laps = Math.ceil(g.count / x.names.length), last = !g.over && (g.ender >= 0 || boom), two = Math.min(g.left, g.count || Infinity) > g.boards.length; $('last').hidden = !last; $('game').classList.toggle('ending', last);
   if (boom) $('last').innerHTML = `<b>${laps < 2 ? mine(V.turn) ? 'Your last turn!' : 'Last turns!' : `${Math.min(laps, SETUP.depth)} turns left`}</b><span>${mine(g.by) ? 'You' : x.names[g.by]} set off the Depth Charge</span>`;
   else if (last) $('last').innerHTML = `<b>${two ? 'Two turns left' : mine(V.turn) ? 'Your last turn!' : 'Last turn!'}</b><span>${mine(g.ender) ? 'You' : x.names[g.ender]} went out</span>`;
-  $('msg').innerHTML = `<b>${V.msg || ''}</b><span>${V.sub || ''}</span>${V.button || ''}`; $('slides').hidden = ph !== 'slide';
+  fill($('msg'), `<b>${V.msg || ''}</b><span>${V.sub || ''}</span>${V.button || ''}`); $('slides').hidden = ph !== 'slide';
 }
 const cell = (p, i) => seatEl(p)?.querySelector(`[data-i="${i}"] .c`), at2 = id => document.querySelector(`#${id} .c`);
 async function fly(v, from, to, ms = 330) { // moves a copy of a card across the table
@@ -121,8 +122,8 @@ function flip(p, list) { // turns over someone's starting cards (on the host, or
   const b = S.game.g.boards[p]; if (!choosing().includes(p)) return; let any = false; for (const i of list) if (Rules.mayFlip(b, i, S.game.g.extra?.[p])) { b.see[i] = b.card[i]; any = true; } if (any) { tell(p, []); begin(); }
 }
 async function begin() {
-  const my = ++run, x = S.game, g = x.g; save(); if (g.over) return endRound(my); if (choosing().length) return choose(); picks = []; const last = g.ender >= 0, p = g.turn; if (!g.turns && !x.turn) V.sub = '';
-  if (mine(p)) { const t = x.turn; busy = false; if (!g.track.length) Rules.mark(g); x.turn = t || { phase: 'take' }; if (!t && g.puff) { const v = Rules.sting(g); x.turn = { phase: 'place', hand: v, taken: true, forced: true }; tell(ME, [snap({ do: 'take', card: v, forced: true })]); } if (x.turn.phase === 'sets') return sets(my); return prompt(); }
+  const my = ++run, x = S.game, g = x.g; save(); if (g.over) return endRound(my); if (choosing().length) return choose(); picks = []; Rules.begin(g); const last = g.ender >= 0, p = g.turn; if (!g.turns && !x.turn) V.sub = '';
+  if (mine(p)) { const t = x.turn; busy = false; x.turn = t || { phase: 'take' }; if (!t && g.puff) { const v = Rules.sting(g); x.turn = { phase: 'place', hand: v, taken: true, forced: true }; tell(ME, [snap({ do: 'take', card: v, forced: true })]); } if (x.turn.phase === 'sets') return sets(my); return prompt(); }
   const bot = x.levels[p]; busy = true; sync({ hand: x.turn?.hand ?? null, phase: 'wait', msg: `${x.names[p]} is playing`, sub: V.sub || '' });
   if (!bot && net()?.host && net().away.includes(p)) { V.msg = `${x.names[p]} is away`; V.sub = ''; V.button = `<div class="two"><button data-do="cover">Play this turn</button><button data-do="stand">Bot takes over</button></div>`; show(); }
   if (!bot || (x.online && !net()?.host)) return; await wait(x.names.length > 4 ? 200 : 350); if (my === run) botTurn(my);
@@ -134,7 +135,7 @@ function heard(m) { // a friend's (or the host's bot's) moves arrive here
 }
 async function next() {
   playing = true; const my = ++run; busy = true;
-  while (queue.length) { const m = queue[0]; if (queue.length < 4 && m.film.length && V.see) { V.turn = m.p; V.phase = 'wait'; V.button = ''; setPace(m.x, m.p); let ok = true; try { ok = await movie(my, m.p, m.film); } catch (err) { console.log('film', err.message); } pace = 1; if (!ok) return; } if (my !== run) return; queue.shift(); S.game = m.x; Rules.tune(m.x.g); save(); }
+  while (queue.length) { const m = queue[0]; if (queue.length < 4 && m.film.length && V.see) { V.turn = m.p; V.phase = 'wait'; V.button = ''; setPace(m.x, m.p); let ok = true; try { ok = await movie(my, m.p, m.film); } catch (err) { console.log('film', err.message); } pace = 1; if (!ok) return; } if (my !== run) return; queue.shift(); if (!m.film.length) V.sub = ''; S.game = m.x; Rules.tune(m.x.g); save(); }
   playing = false; begin();
 }
 function prompt() { // my move
@@ -177,7 +178,7 @@ const tap = i => {
   if (V.phase === 'pick') return pick(i); const x = S.game, g = x.g, b = g.boards[ME], dive = V.phase === 'dive', v = dive ? b.card[i] : x.turn?.hand; if (busy || V.turn !== ME || !spotOk(i)) return; if (V.phase === 'crab') return crabPick(i); if (v == null) return;
   if (b.see[i] !== HIDDEN || Rules.hidden(b) > 1 || g.ender >= 0) return put(i);
   const see = [...b.see]; see[i] = v; const sum = Rules.settled(see), rival = Math.min(...g.boards.map((o, p) => p === ME ? Infinity : Rules.points(o) + Math.round(MEAN * Rules.hidden(o))));
-  dialog(`<h2 id="dlgT">Go out?</h2><p>This is your last hidden card, so the round ends after everyone else gets ${SETUP.last === 1 ? 'one more turn' : 'two more turns'}.</p><p style="margin-top:8px">${dive ? `You show <b>${pts(Rules.points(b))}</b>, plus whatever this card is.` : `You'd have <b>about ${pts(sum)}</b>.`} The closest player is heading for about ${num(rival)}.${SETUP.double && sum > 0 ? ' If you don\u2019t finish lowest, your score doubles.' : ''}</p><button class="main" data-do="close">Not yet</button><button data-out="${i}">Yes, go out</button>`);
+  dialog(`<h2 id="dlgT">Go out?</h2><p>This is your last hidden card, ${g.count > 0 ? 'so you\u2019ll be the one who went out.' : `so the round ends after everyone else gets ${SETUP.last === 1 ? 'one more turn' : 'two more turns'}.`}</p><p style="margin-top:8px">${dive ? `You show <b>${pts(Rules.points(b))}</b>, plus whatever this card is.` : `You'd have <b>about ${pts(sum)}</b>.`} The closest player is heading for about ${num(rival)}.${SETUP.double && sum > 0 ? ' If you don\u2019t finish lowest, your score doubles.' : ''}</p><button class="main" data-do="close">Not yet</button><button data-out="${i}">Yes, go out</button>`);
 };
 const put = i => V.phase === 'dive' ? diveFlip(i) : V.turn === ME && S.game.turn?.hand != null && act(async my => {
   const x = S.game, t = x.turn, v = t.hand, second = t.phase === 'second', from = at2('hand'), to = cell(ME, i), out = Rules.replace(x.g, i, v);
@@ -211,7 +212,7 @@ async function movie(my, p, film) {
     else if (f.do === 'pass') { said.push('passed'); brief.push('passed'); }
     else if (f.do === 'discard' || f.do === 'untake') { if (f.do === 'untake') said.push('put it back'); V.hand = null; const from = at2('hand'); await fly(f.card, from, at2('disc')); if (my !== run) return; V.top = f.top; }
     else { const was = V.see[p][f.slot]; brief = brief.filter(t => !/^(took|drew)/.test(t)); brief.push(f.do === 'back' ? `${num(f.card)} back` : `${num(f.card)} on ${was === HIDDEN ? 'hidden' : num(was)}`); said.push(f.do === 'back' ? 'put it back' : `put the ${num(f.card)} on ${was === HIDDEN ? 'a hidden card' : an(was)}`); await fly(f.card, at2('hand'), cell(p, f.slot), 300); if (my !== run) return; V.see[p] = f.see; V.id[p] = f.id; V.hand = f.out; }
-    const line = Rules.findSet(V.see[p]); V.set = line; V.who = p; V.sub = ''; V.msg = `${x.names[p]} ${said[said.length - 1] || 'is playing'}`; show(); await wait(['charge', 'crab', 'whirl'].includes(f.do) ? 1100 : line ? 650 : film.length < 2 ? 60 : f.do === 'discard' ? 120 : 400); /* one move from a friend: nothing follows yet, so no pause */ if (my !== run) return;
+    const line = Rules.findSet(V.see[p]); V.set = line; V.who = p; V.sub = ''; V.msg = `${x.names[p]} ${said[said.length - 1] || 'is playing'}`; show(); await wait(['charge', 'crab', 'whirl'].includes(f.do) ? 1100 : line ? 650 : film.length < 2 ? 60 : f.do === 'discard' ? 120 : f.do === 'take' || f.do === 'draw' ? 260 : 330); /* one move from a friend: nothing follows yet, so no pause */ if (my !== run) return;
   }
   V.sub = brief.length ? `${x.names[p]}: ${brief.join(', ')}` : ''; return true;
 }

@@ -68,6 +68,7 @@ const Rules = {
     return Math.min(Rules.settled(Rules.slide([...see], line, false)), Rules.settled(Rules.slide([...see], line, true)));
   },
   mark(g) { g.track.push(g.boards.map(b => [Rules.points(b), b.see.reduce((s, v, i) => v === EMPTY ? s : s + val(b.card[i]), 0)])); }, // [showing, really there] for everyone
+  begin(g) { if (g.track?.length) return; Rules.tune(g); g.boards.forEach((_, p) => Rules.auto(g, p)); Rules.mark(g); }, // starting cards can already line up as a set
   // ---- fun twists ----
   auto(g, p) { let n = 0; for (let l; (l = Rules.findSet(g.boards[p].see)); n++) Rules.removeSet(g, p, l, false); return n; }, // removes sets without asking
   mayCharge: g => !!SETUP.depth && (g.charged[g.turn] || 0) < SETUP.charges && !(g.count > 0) && g.ender < 0 && g.turns >= 5 * g.boards.length,
@@ -86,7 +87,7 @@ const Rules = {
   },
   endTurn(g) {
     g.turns++; g.grabbed[g.turn] = false; if (g.turns % g.boards.length === 0) Rules.mark(g);
-    if (g.count > 0 && --g.count === 0 && g.ender < 0 && Rules.hidden(g.boards[g.turn])) { g.ender = g.by; return Rules.finish(g); }
+    if (g.count > 0 && --g.count === 0) { if (g.ender < 0) g.ender = g.by; return Rules.finish(g); } // everyone has had their last few turns, even if someone went out meanwhile
     if (g.ender < 0 && !Rules.hidden(g.boards[g.turn])) { g.ender = g.turn; g.left = g.boards.length * SETUP.last; }
     if ((g.ender >= 0 && --g.left <= 0) || g.turns > 120 * g.boards.length) return Rules.finish(g);
     g.turn = (g.turn + 1) % g.boards.length;
@@ -98,8 +99,8 @@ const Rules = {
       for (let line; (line = Rules.findSet(b.see));) { const go = d => Rules.settled(Rules.slide([...b.see], line, d)); Rules.removeSet(g, p, line, go(true) < go(false)); }
       return Rules.points(b);
     });
-    g.score = [...g.raw]; g.track.push(g.raw.map(v => [v, v])); const e = g.ender;
-    if (SETUP.double && e >= 0 && g.raw[e] > 0 && g.raw.some((s, p) => p !== e && s <= g.raw[e])) g.score[e] *= 2;
+    g.score = [...g.raw]; g.track.push(g.raw.map(v => [v, v])); 
+    for (const e of new Set([g.ender, g.by ?? -1])) if (SETUP.double && e >= 0 && g.raw[e] > 0 && g.raw.some((s, p) => p !== e && s <= g.raw[e])) g.score[e] *= 2; // whoever went out, and whoever set off the Depth Charge
   },
 };
 
@@ -109,11 +110,12 @@ const BEST = { early: 15, late: 6, switchAt: 8, touching: .35, split: .2, takeGa
 class Coach {
   constructor(g, noise = 0, w = BEST) {
     Rules.tune(g);
-    const size = CARDS / 24; this.w = w = size === 1 ? w : { ...w, switchAt: w.switchAt * size, outPoints: w.outPoints * size }; this.one = SETUP.swaps === 1; this.noise = noise; const b = g.boards[g.turn]; this.see = b.see; this.hiddenN = Rules.hidden(b); this.points = Rules.points(b); this.last = Rules.final(g); this.top = g.pile[g.pile.length - 1];
-    this.odds = COUNT.map(n => n / 150); this.mean = MEAN;
+    const size = CARDS / 24; this.w = w = size === 1 ? w : { ...w, switchAt: w.switchAt * size, outPoints: w.outPoints * size }; const late = (g.turns || 0) / g.boards.length - 40; if (late > 0) this.w = w = { ...w, outPoints: w.outPoints + 4 * late, outLead: w.outLead - late }; // a round that drags on: settle for less
+    this.one = SETUP.swaps === 1; this.noise = noise; const b = g.boards[g.turn]; this.see = b.see; this.hiddenN = Rules.hidden(b); this.points = Rules.points(b); this.last = Rules.final(g); this.top = g.pile[g.pile.length - 1];
+    this.odds = COUNT.map(n => n / 150); this.mean = MEAN - FREE.reduce((s, v) => s + v, 0) / 15;
     if (w.count) { // the odds of each card, from every card it can see
       const packs = Math.ceil((g.boards.length * CARDS + 25) / 150), left = COUNT.map(n => n * packs); for (const v of g.pile) left[v + 2]--; for (const o of g.boards) for (const v of o.see) if (v < HIDDEN) left[v + 2]--;
-      const all = left.reduce((s, n) => s + Math.max(0, n), 0); if (all > 0) { this.odds = left.map(n => Math.max(0, n) / all); this.mean = this.odds.reduce((s, q, k) => s + q * (k - 2), 0); }
+      const all = left.reduce((s, n) => s + Math.max(0, n), 0); if (all > 0) { this.odds = left.map(n => Math.max(0, n) / all); this.mean = this.odds.reduce((s, q, k) => s + q * val(k - 2), 0); }
     }
     this.rival = Infinity; g.boards.forEach((o, p) => { if (p !== g.turn) this.rival = Math.min(this.rival, Rules.points(o) + this.mean * Rules.hidden(o) - w.outDump * Math.max(0, ...o.see.filter(v => v < HIDDEN).map(val))); });
     this.hid = this.last ? this.mean : (this.hiddenN > w.switchAt ? w.early : w.late) + this.mean - MEAN; this.pairs = !this.last && this.hiddenN > 0; this.cover2 = this.last ? 0 : w.secondCover;
@@ -190,14 +192,14 @@ class Coach {
 
 // Plays the rest of the current player's turn, calling log(step) as it goes.
 function playTurn(g, noise = 0, log = () => {}, w = BEST) {
-  const p = g.turn, b = g.boards[p]; let c = new Coach(g, noise, w), card, slot, removed = false;
+  Rules.begin(g); const p = g.turn, b = g.boards[p]; let c = new Coach(g, noise, w), card, slot, removed = false;
   const calm = !noise || Math.random() > noise / 14; // weaker bots forget the twists more often
   if (Rules.mayCharge(g) && calm && c.points + c.mean * c.hiddenN < c.rival - 14) { Rules.charge(g); log({ do: 'charge' }); c = new Coach(g, noise, w); }
   const forced = g.puff;
   if (forced) { card = Rules.sting(g); slot = c.plan(card).slot; if (slot < 0) slot = b.see.findIndex(v => v !== EMPTY && v !== card); log({ do: 'take', card, forced: true }); }
   else {
     const usual = SETUP.crab || SETUP.dive ? Math.min(c.drawValue(), c.take().value) : 0, grab = Rules.mayCrab(g) && calm ? c.bestGrab(g) : null, dive = Rules.mayDive(g) && !c.last && calm && c.hiddenN > SETUP.dive + 1 ? SETUP.dive * (c.mean - c.hid) + 1 : 0;
-    if (grab && grab.value < usual - 1 && grab.value <= dive) { const [mine, theirs] = Rules.crabSwap(g, grab.i, grab.p, grab.j); log({ do: 'crab', card: mine, out: theirs, who: grab.p, slot: grab.i, to: grab.j }); return Rules.endTurn(g); }
+    if (grab && grab.value < usual - 8 && grab.value <= dive) { const [mine, theirs] = Rules.crabSwap(g, grab.i, grab.p, grab.j); log({ do: 'crab', card: mine, out: theirs, who: grab.p, slot: grab.i, to: grab.j }); return Rules.endTurn(g); }
     if (dive && dive < usual - 1) { for (let k = 0; k < SETUP.dive; k++) { const i = b.see.indexOf(HIDDEN); b.see[i] = b.card[i]; log({ do: 'dive', card: b.card[i], slot: i }); } if (Rules.auto(g, p)) log({ do: 'tidy' }); return Rules.endTurn(g); }
     const t = c.take(); if (t.take) { card = g.pile.pop(); slot = t.slot; log({ do: 'take', card }); } else { card = Rules.draw(g); slot = c.place(card); log({ do: 'draw', card }); }
   }

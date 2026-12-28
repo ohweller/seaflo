@@ -27,6 +27,7 @@
 :root[data-scheme=berry]{--bg:#a8325e;--felt:#842347;--deep:#631633;--line:#d0668c;--soft:#fbdbe6;--back:#701c3b;--dot:#e07a9f;--rim:#b84f77;--tint:#fae4ec;--dark:#631633}
 :root[data-scheme=night]{--bg:#17191d;--felt:#24272d;--deep:#1d2025;--line:#4c525d;--soft:#c6ccd6;--back:#2e323a;--dot:#6b7380;--rim:#474d58;--tint:#e8eaee;--dark:#1d2025}
 *{box-sizing:border-box;min-width:0}
+html{background:var(--bg)!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.4 Nunito,system-ui,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
 h1,h2,.c{font-family:Fredoka,Nunito,system-ui,sans-serif;font-weight:600;line-height:1.08;margin:0}p{margin:0}
 button{font:700 17px/1.2 Nunito,system-ui,sans-serif;color:#fff;background:var(--felt);border:0;border-radius:14px;min-height:46px;padding:8px 16px;cursor:pointer;touch-action:manipulation}
@@ -91,9 +92,9 @@ fieldset{border:0;padding:0;margin:0}legend{font-weight:800;padding:0;margin-bot
 .c.back{background:radial-gradient(circle,var(--dot) 0 13%,transparent 15%) 0 0/33.4% 33.4% var(--back);box-shadow:inset 0 0 0 1px var(--rim)}
 .c.up{box-shadow:0 2px 0 rgba(0,0,0,.25),inset 0 0 0 1px rgba(255,255,255,.22)}
 .c.flip{animation:flip .3s}@keyframes flip{from{transform:scaleX(.1)}}
-.set .c{animation:pop .5s ease-in-out infinite alternate}@keyframes pop{to{transform:scale(1.1);box-shadow:0 0 0 .8cqw var(--sun)}}
+.set .c{animation:pop .5s ease-in-out infinite alternate}.set .c{box-shadow:0 0 0 .8cqw var(--sun)!important}@keyframes pop{to{transform:scale(1.1)}}
 #rooms{display:grid;gap:8px}#rooms:empty{display:none}#rooms button{display:grid;gap:2px;background:#fff;color:var(--dark)}#rooms small{font-weight:500;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#msg .two button{display:inline-flex;align-items:center;gap:7px}#msg .two .ic{width:20px;height:20px}@media(max-width:480px){#msg .many .ic{display:none}}@media(min-width:900px){#msg .two{flex-wrap:wrap}#msg .many button{flex:1 1 40%;justify-content:center;padding:8px}#msg .many .charge{flex-basis:100%}#msg .many button:not(.charge) .ic{display:none}#game #me{margin-block:0}}@media(min-width:900px) and (max-height:800px){#game #hand{grid-row:4}#game #totals{grid-row:5/7}}.two{display:flex;gap:8px;justify-content:center}.two button{padding:8px 12px;font-size:16px}#dlg button.link{background:none;width:auto;min-height:44px;padding:6px 0;margin:0;font-size:15px;text-decoration:underline;text-underline-offset:3px}#dlg .who.bot{display:grid;grid-template-columns:minmax(0,1fr) 130px 40px;align-items:center;gap:8px;padding:5px 0}#dlg .who select{font:700 16px Nunito,sans-serif;min-height:44px;border:0;border-radius:12px;padding:0 10px;background:var(--tint);color:var(--dark)}#dlg .who button{margin:0;background:none;font-size:24px;padding:0}
+#msg .two button{display:inline-flex;align-items:center;gap:7px}#msg .two .ic{width:20px;height:20px}@media(max-width:480px){#msg .many .ic{display:none}}@media(min-width:900px){#msg .two{flex-wrap:wrap}#msg .many button{flex:1 1 40%;justify-content:center;padding:8px}#msg .many .charge{flex-basis:100%}#msg .many button:not(.charge) .ic{display:none}#game #me{margin-block:0}}@media(min-width:900px) and (max-height:800px){#game #hand{grid-row:4}#game #totals{grid-row:5/7;margin-top:0!important}}.two{display:flex;gap:8px;justify-content:center}.two button{padding:8px 12px;font-size:16px}#dlg button.link{background:none;width:auto;min-height:44px;padding:6px 0;margin:0;font-size:15px;text-decoration:underline;text-underline-offset:3px}#dlg .who.bot{display:grid;grid-template-columns:minmax(0,1fr) 130px 40px;align-items:center;gap:8px;padding:5px 0}#dlg .who select{font:700 16px Nunito,sans-serif;min-height:44px;border:0;border-radius:12px;padding:0 10px;background:var(--tint);color:var(--dark)}#dlg .who button{margin:0;background:none;font-size:24px;padding:0}
 #msg b,#msg span{overflow:hidden;text-overflow:ellipsis}#msg span{white-space:nowrap}#where small{font:700 14px Nunito,sans-serif;color:var(--sun);margin-left:6px;white-space:nowrap}.c.free{outline:.5cqw dashed currentColor;outline-offset:-1cqw}#msg .two :is(.crab,.dive,.undive){background:var(--felt);color:#fff;box-shadow:inset 0 0 0 2px var(--sun)}#msg .two .charge{background:#d3312a;color:#fff}summary span{margin-left:auto}#msg button{margin-top:4px;background:var(--sun);color:var(--sunink)}#code{font:600 58px/1.1 Fredoka,sans-serif;letter-spacing:.12em;text-align:center;margin:6px 0}.who{padding:9px 0;border-top:1px solid #cfe5dc;font-size:17px;display:flex;justify-content:space-between}
 #bar,#foes,#msg,#slides,#me{grid-column:1/-1}#net{color:var(--sun);font-weight:700;font-size:15px}
 #piles{display:flex;gap:12px;align-items:start}#piles,#hand,#totals{margin-top:7px}#hand{align-self:start}
@@ -109,11 +110,12 @@ fieldset{border:0;padding:0;margin:0}legend{font-weight:800;padding:0;margin-bot
 #me .board button:disabled{cursor:default}
 #me .board button:not(:disabled) .c.back{box-shadow:inset 0 0 0 2px var(--dot)}#me.go .board button:not(:disabled):hover .c{box-shadow:0 0 0 3px #fff}
 #slides{display:grid;grid-template-columns:1fr 1fr;gap:10px}#slides button{display:grid;gap:8px;padding:10px}
-#fly{position:fixed;z-index:5;left:0;top:0;pointer-events:none;border-radius:12px;box-shadow:0 8px 18px rgba(0,0,0,.35)}
+#fly{will-change:transform;position:fixed;z-index:5;left:0;top:0;pointer-events:none;border-radius:12px;box-shadow:0 8px 18px rgba(0,0,0,.35)}
 @media(max-width:899px){#foes:is([data-n="3"],[data-n="4"]) .seat:not(.away) small{display:none}.seat.away p{flex-wrap:wrap;gap:0 6px}.seat small{overflow:hidden;text-overflow:ellipsis}}
-@media(max-width:899px) and (max-height:700px){#game{gap:6px;padding-top:6px;--rest:430px}#msg{min-height:44px}.pile .c{width:56px;height:66px;font-size:29px}#foes[data-n="1"] .seat{width:180px}#me .board{height:clamp(calc(var(--w)*var(--r,4)/var(--c,6)*.88),calc(100dvh - var(--rest) - var(--last,0px)),calc(var(--w)*var(--r,4)/var(--c,6)*1.32))}}
+@media(max-width:359px){#lbOpen{min-width:84px!important;padding:0 8px!important}#foes:is([data-n="5"],[data-n="6"],[data-n="7"]) em{font-size:11px!important}}
+@media(max-width:899px) and (max-height:700px){#lbOpen{height:66px!important}#lbOpen b{font-size:22px!important}#game{gap:6px;padding-top:6px;--rest:430px}#msg{min-height:44px}.pile .c{width:56px;height:66px;font-size:29px}#foes[data-n="1"] .seat{width:180px}#me .board{height:clamp(calc(var(--w)*var(--r,4)/var(--c,6)*.88),calc(100dvh - var(--rest) - var(--last,0px)),calc(var(--w)*var(--r,4)/var(--c,6)*1.32))}}
 @media(min-width:900px){#game{max-width:1180px;padding:14px 24px;grid-template-columns:230px minmax(0,1fr) 230px;grid-template-rows:auto auto auto auto auto 1fr;gap:14px 24px}#foes[data-n]{grid-template-columns:repeat(var(--n),minmax(0,190px));justify-content:center}#bar #last{max-width:620px;margin:auto}#bar #last b{font-size:44px}#game.ending{--last:32px}
-#piles,#hand,#totals{margin-top:0}#piles{grid-column:1;grid-row:4;justify-content:center}#msg{grid-column:1;grid-row:5;align-self:start;text-align:center;min-height:0;padding-top:10px}#slides{grid-column:1;grid-row:6}#me{grid-column:2;grid-row:4/7;width:min(100%,max(340px,calc((100dvh - var(--desk,342px) - var(--last,0px))*var(--c,6)/var(--r,4)*.98)));max-width:none}#me .board{height:auto;aspect-ratio:var(--c,6)/calc(var(--r,4)*1.05)}#hand{grid-column:3;grid-row:4/6;justify-self:center}#totals{justify-self:center;grid-column:3;grid-row:6;align-self:start;background:var(--felt);border-radius:16px;padding:12px 14px;font-size:18px;line-height:1.45}#lbSide{display:block}#lbOpen{display:none}#lbSide>b{font-size:16px;text-align:left}#lbSide div{display:grid;grid-auto-flow:row;grid-template-rows:none;justify-content:start}#totals p{gap:18px}#totals p span{max-width:120px}
+#piles,#hand,#totals{margin-top:0}#piles{grid-column:1;grid-row:4;justify-content:center}#msg{grid-column:1;grid-row:5;align-self:start;text-align:center;min-height:0;padding-top:10px}#slides{grid-column:1;grid-row:6}#me{align-self:start;margin-block:0;grid-column:2;grid-row:4/7;width:min(100%,max(340px,calc((100dvh - var(--desk,342px) - var(--last,0px))*var(--c,6)/var(--r,4)*.98)));max-width:none}#me .board{height:auto;aspect-ratio:var(--c,6)/calc(var(--r,4)*1.05)}#hand{grid-column:3;grid-row:4/6;justify-self:center}#totals{justify-self:center;grid-column:3;grid-row:4/7;align-self:start;margin-top:188px!important;background:var(--felt);border-radius:16px;padding:12px 14px;font-size:18px;line-height:1.45}#lbSide{display:block}#lbOpen{display:none}#lbSide>b{font-size:16px;text-align:left}#lbSide div{display:grid;grid-auto-flow:row;grid-template-rows:none;justify-content:start}#totals p{gap:18px}#totals p span{max-width:120px}
 #msg b{font-size:26px}.pile .c{width:92px;height:112px;font-size:46px}#hand .c{width:112px;height:136px;font-size:56px}#foes[data-n="1"]~#me{--desk:362px}#foes:is([data-n="5"],[data-n="6"],[data-n="7"])~#me{--desk:380px}}
 @media(min-width:900px) and (max-height:800px){#hand .c{width:92px;height:112px;font-size:46px}#totals{font-size:16px;line-height:1.35;padding:9px 13px}}
 </style>
@@ -212,6 +214,7 @@ const Rules = {
     return Math.min(Rules.settled(Rules.slide([...see], line, false)), Rules.settled(Rules.slide([...see], line, true)));
   },
   mark(g) { g.track.push(g.boards.map(b => [Rules.points(b), b.see.reduce((s, v, i) => v === EMPTY ? s : s + val(b.card[i]), 0)])); }, // [showing, really there] for everyone
+  begin(g) { if (g.track?.length) return; Rules.tune(g); g.boards.forEach((_, p) => Rules.auto(g, p)); Rules.mark(g); }, // starting cards can already line up as a set
   // ---- fun twists ----
   auto(g, p) { let n = 0; for (let l; (l = Rules.findSet(g.boards[p].see)); n++) Rules.removeSet(g, p, l, false); return n; }, // removes sets without asking
   mayCharge: g => !!SETUP.depth && (g.charged[g.turn] || 0) < SETUP.charges && !(g.count > 0) && g.ender < 0 && g.turns >= 5 * g.boards.length,
@@ -230,7 +233,7 @@ const Rules = {
   },
   endTurn(g) {
     g.turns++; g.grabbed[g.turn] = false; if (g.turns % g.boards.length === 0) Rules.mark(g);
-    if (g.count > 0 && --g.count === 0 && g.ender < 0 && Rules.hidden(g.boards[g.turn])) { g.ender = g.by; return Rules.finish(g); }
+    if (g.count > 0 && --g.count === 0) { if (g.ender < 0) g.ender = g.by; return Rules.finish(g); } // everyone has had their last few turns, even if someone went out meanwhile
     if (g.ender < 0 && !Rules.hidden(g.boards[g.turn])) { g.ender = g.turn; g.left = g.boards.length * SETUP.last; }
     if ((g.ender >= 0 && --g.left <= 0) || g.turns > 120 * g.boards.length) return Rules.finish(g);
     g.turn = (g.turn + 1) % g.boards.length;
@@ -242,8 +245,8 @@ const Rules = {
       for (let line; (line = Rules.findSet(b.see));) { const go = d => Rules.settled(Rules.slide([...b.see], line, d)); Rules.removeSet(g, p, line, go(true) < go(false)); }
       return Rules.points(b);
     });
-    g.score = [...g.raw]; g.track.push(g.raw.map(v => [v, v])); const e = g.ender;
-    if (SETUP.double && e >= 0 && g.raw[e] > 0 && g.raw.some((s, p) => p !== e && s <= g.raw[e])) g.score[e] *= 2;
+    g.score = [...g.raw]; g.track.push(g.raw.map(v => [v, v])); 
+    for (const e of new Set([g.ender, g.by ?? -1])) if (SETUP.double && e >= 0 && g.raw[e] > 0 && g.raw.some((s, p) => p !== e && s <= g.raw[e])) g.score[e] *= 2; // whoever went out, and whoever set off the Depth Charge
   },
 };
 
@@ -253,11 +256,12 @@ const BEST = { early: 15, late: 6, switchAt: 8, touching: .35, split: .2, takeGa
 class Coach {
   constructor(g, noise = 0, w = BEST) {
     Rules.tune(g);
-    const size = CARDS / 24; this.w = w = size === 1 ? w : { ...w, switchAt: w.switchAt * size, outPoints: w.outPoints * size }; this.one = SETUP.swaps === 1; this.noise = noise; const b = g.boards[g.turn]; this.see = b.see; this.hiddenN = Rules.hidden(b); this.points = Rules.points(b); this.last = Rules.final(g); this.top = g.pile[g.pile.length - 1];
-    this.odds = COUNT.map(n => n / 150); this.mean = MEAN;
+    const size = CARDS / 24; this.w = w = size === 1 ? w : { ...w, switchAt: w.switchAt * size, outPoints: w.outPoints * size }; const late = (g.turns || 0) / g.boards.length - 40; if (late > 0) this.w = w = { ...w, outPoints: w.outPoints + 4 * late, outLead: w.outLead - late }; // a round that drags on: settle for less
+    this.one = SETUP.swaps === 1; this.noise = noise; const b = g.boards[g.turn]; this.see = b.see; this.hiddenN = Rules.hidden(b); this.points = Rules.points(b); this.last = Rules.final(g); this.top = g.pile[g.pile.length - 1];
+    this.odds = COUNT.map(n => n / 150); this.mean = MEAN - FREE.reduce((s, v) => s + v, 0) / 15;
     if (w.count) { // the odds of each card, from every card it can see
       const packs = Math.ceil((g.boards.length * CARDS + 25) / 150), left = COUNT.map(n => n * packs); for (const v of g.pile) left[v + 2]--; for (const o of g.boards) for (const v of o.see) if (v < HIDDEN) left[v + 2]--;
-      const all = left.reduce((s, n) => s + Math.max(0, n), 0); if (all > 0) { this.odds = left.map(n => Math.max(0, n) / all); this.mean = this.odds.reduce((s, q, k) => s + q * (k - 2), 0); }
+      const all = left.reduce((s, n) => s + Math.max(0, n), 0); if (all > 0) { this.odds = left.map(n => Math.max(0, n) / all); this.mean = this.odds.reduce((s, q, k) => s + q * val(k - 2), 0); }
     }
     this.rival = Infinity; g.boards.forEach((o, p) => { if (p !== g.turn) this.rival = Math.min(this.rival, Rules.points(o) + this.mean * Rules.hidden(o) - w.outDump * Math.max(0, ...o.see.filter(v => v < HIDDEN).map(val))); });
     this.hid = this.last ? this.mean : (this.hiddenN > w.switchAt ? w.early : w.late) + this.mean - MEAN; this.pairs = !this.last && this.hiddenN > 0; this.cover2 = this.last ? 0 : w.secondCover;
@@ -334,14 +338,14 @@ class Coach {
 
 // Plays the rest of the current player's turn, calling log(step) as it goes.
 function playTurn(g, noise = 0, log = () => {}, w = BEST) {
-  const p = g.turn, b = g.boards[p]; let c = new Coach(g, noise, w), card, slot, removed = false;
+  Rules.begin(g); const p = g.turn, b = g.boards[p]; let c = new Coach(g, noise, w), card, slot, removed = false;
   const calm = !noise || Math.random() > noise / 14; // weaker bots forget the twists more often
   if (Rules.mayCharge(g) && calm && c.points + c.mean * c.hiddenN < c.rival - 14) { Rules.charge(g); log({ do: 'charge' }); c = new Coach(g, noise, w); }
   const forced = g.puff;
   if (forced) { card = Rules.sting(g); slot = c.plan(card).slot; if (slot < 0) slot = b.see.findIndex(v => v !== EMPTY && v !== card); log({ do: 'take', card, forced: true }); }
   else {
     const usual = SETUP.crab || SETUP.dive ? Math.min(c.drawValue(), c.take().value) : 0, grab = Rules.mayCrab(g) && calm ? c.bestGrab(g) : null, dive = Rules.mayDive(g) && !c.last && calm && c.hiddenN > SETUP.dive + 1 ? SETUP.dive * (c.mean - c.hid) + 1 : 0;
-    if (grab && grab.value < usual - 1 && grab.value <= dive) { const [mine, theirs] = Rules.crabSwap(g, grab.i, grab.p, grab.j); log({ do: 'crab', card: mine, out: theirs, who: grab.p, slot: grab.i, to: grab.j }); return Rules.endTurn(g); }
+    if (grab && grab.value < usual - 8 && grab.value <= dive) { const [mine, theirs] = Rules.crabSwap(g, grab.i, grab.p, grab.j); log({ do: 'crab', card: mine, out: theirs, who: grab.p, slot: grab.i, to: grab.j }); return Rules.endTurn(g); }
     if (dive && dive < usual - 1) { for (let k = 0; k < SETUP.dive; k++) { const i = b.see.indexOf(HIDDEN); b.see[i] = b.card[i]; log({ do: 'dive', card: b.card[i], slot: i }); } if (Rules.auto(g, p)) log({ do: 'tidy' }); return Rules.endTurn(g); }
     const t = c.take(); if (t.take) { card = g.pile.pop(); slot = t.slot; log({ do: 'take', card }); } else { card = Rules.draw(g); slot = c.place(card); log({ do: 'draw', card }); }
   }
@@ -426,10 +430,11 @@ function keep() { // every player's device remembers its rooms for a day
 }
 const hurry = () => S.fast || queue.length > 1; // several moves waiting: catch up
 let pace = 1; // how long shown moves take: shorter with many players, shorter still when I am next
-const setPace = (x, p) => { pace = mine(p) ? 1 : x.g.turn === ME && !x.g.over ? .55 : x.names.length > 4 ? .75 : 1; };
+const setPace = (x, p) => { pace = mine(p) ? 1 : x.g.turn === ME && !x.g.over ? .55 : x.names.length > 6 ? .62 : x.names.length > 4 ? .75 : 1; };
 const wait = ms => new Promise(r => setTimeout(r, hurry() ? ms * .3 : ms * pace));
 
 // ---- drawing ----
+const fill = (el, html) => { if (el.drawn !== html || (html && !el.firstChild)) { el.drawn = html; el.innerHTML = html; } }; // redraw only what changed
 function board(el, see, ids, click, set) {
   const have = new Map([...el.children].map(e => [e.dataset.id, e]));
   see.forEach((v, i) => {
@@ -437,8 +442,8 @@ function board(el, see, ids, click, set) {
     if (!e && slot && have.has(slot.dataset.id) && !ids.includes(+slot.dataset.id)) { e = slot; have.delete(slot.dataset.id); e.dataset.id = id; } // new card in the same place
     have.delete(id); if (!e) { e = document.createElement(click === null ? 'div' : 'button'); e.dataset.id = id; el.append(e); }
     if (e.dataset.v !== String(v)) { e.innerHTML = face(v, e.dataset.v === undefined ? '' : 'flip'); e.dataset.v = v; }
-    e.dataset.i = i; e.style.transform = `translate(${Math.floor(i / ROWS) * 100}%,${i % ROWS * 100}%)`; e.className = set?.includes(i) ? 'set' : '';
-    if (click !== null) { e.disabled = !(typeof click === 'function' ? click(i) : click); e.setAttribute('aria-label', `Row ${i % ROWS + 1}, column ${Math.floor(i / ROWS) + 1}: ${v === HIDDEN ? 'hidden' : v}`); }
+    if (e.dataset.i !== String(i)) { e.dataset.i = i; e.style.transform = `translate(${Math.floor(i / ROWS) * 100}%,${i % ROWS * 100}%)`; } const cls = set?.includes(i) ? 'set' : ''; if (e.className !== cls) e.className = cls;
+    if (click !== null) { const off = !(typeof click === 'function' ? click(i) : click); if (e.disabled !== off) e.disabled = off; const said = i + ',' + v; if (e.said !== said) { e.said = said; e.setAttribute('aria-label', `Row ${i % ROWS + 1}, column ${Math.floor(i / ROWS) + 1}: ${v === HIDDEN ? 'hidden' : v}`); } }
   });
   for (const e of have.values()) e.remove();
 }
@@ -447,20 +452,20 @@ function ranks() { // the slide-out leaderboard
   $('lb').innerHTML = `<div class="top"><h2 id="lbT">Leaderboard</h2><button data-lb="close" aria-label="Close">\u00d7</button></div><p>Lowest wins. ${x.setup.target ? `Ends when someone reaches ${x.setup.target}.` : 'One round.'}</p>${order.map(p => `<div class="res${x.totals[p] === x.totals[order[0]] ? ' top1' : ''}"><b>${1 + x.totals.filter(t => t < x.totals[p]).length}. ${mine(p) ? 'You' : x.names[p]}${x.totals[p] === x.totals[order[0]] && x.totals[order[order.length - 1]] > x.totals[order[0]] ? CROWN : ''}</b><small>${past.length ? 'last round ' + num(past[past.length - 1][p]) : ''}</small><b>${num(x.totals[p])}</b><i style="--w:${Math.max(0, Math.min(100, 100 * x.totals[p] / top))}%"></i></div>`).join('')}`;
 }
 function show() { // V: { see[], id[], top, hand, turn, phase, msg, sub, set, who }
-  const x = S.game, my = V.turn === ME && !busy, ph = V.phase; $('where').innerHTML = `Round ${x.round}${FREE.length ? ` <small>${FREE.map(v => v + 's').join(', ').replace(/, ([^,]*)$/, ' and $1')} are worth 0</small>` : ''}`; for (const [k, v] of [['--r', ROWS], ['--c', COLS]]) document.documentElement.style.setProperty(k, v);
+  const x = S.game, my = V.turn === ME && !busy, ph = V.phase; fill($('where'), `Round ${x.round}${FREE.length ? ` <small>${FREE.map(v => v + 's').join(', ').replace(/, ([^,]*)$/, ' and $1')} are worth 0</small>` : ''}`); for (const [k, v] of [['--r', ROWS], ['--c', COLS]]) { const r = document.documentElement.style; if (r.getPropertyValue(k) !== String(v)) r.setProperty(k, v); }
   if ($('foes').children.length !== x.names.length - 1) { $('foes').innerHTML = x.names.slice(1).map((_, k) => (ME + k + 1) % x.names.length).map(p => `<div class="seat"><p><b>${x.names[p]}</b><small>${x.levels[p] ? LEVELS[x.levels[p]].name : ''}</small></p><em></em><div class="board" role="img"></div></div>`).join(''); $('foes').dataset.n = x.names.length - 1; $('foes').style.setProperty('--n', x.names.length - 1); }
   V.see.forEach((see, p) => { const you = mine(p), el = seatEl(p), sum = Rules.points({ see }); el.classList.toggle('on', V.turn === p); board(el.querySelector('.board'), see, V.id[p], !you ? null : ph === 'pick' ? i => Rules.mayFlip({ see }, i, x.g.extra?.[ME]) : my && ['place', 'second', 'dive', 'crab'].includes(ph) && spotOk, V.who === p ? V.set : null);
-    if (!you) { el.querySelector('b').textContent = x.names[p]; el.querySelector('small').textContent = x.levels[p] ? LEVELS[x.levels[p]].name : net()?.away?.includes(p) ? 'Away' : net()?.slow?.includes(p) ? 'Slow connection' : 'Friend'; el.classList.toggle('away', !x.levels[p] && /^(Away|Slow)/.test(el.querySelector('small').textContent)); el.querySelector('em').innerHTML = `<span>${num(sum)} showing</span> <span>${see.filter(v => v === HIDDEN).length} hidden</span>`; el.querySelector('.board').setAttribute('aria-label', `${x.names[p]}: ${pts(sum)} showing, ${see.filter(v => v === HIDDEN).length} hidden`); } else $('mine').textContent = `${num(sum)} showing, ${see.filter(v => v === HIDDEN).length} hidden`; });
+    if (!you) { const nm = el.querySelector('b'); if (nm.textContent !== x.names[p]) nm.textContent = x.names[p]; fill(el.querySelector('small'), x.levels[p] ? LEVELS[x.levels[p]].name : net()?.away?.includes(p) ? 'Away' : net()?.slow?.includes(p) ? 'Slow connection' : 'Friend'); el.classList.toggle('away', !x.levels[p] && /^(Away|Slow)/.test(el.querySelector('small').textContent)); fill(el.querySelector('em'), `<span>${num(sum)} showing</span> <span>${see.filter(v => v === HIDDEN).length} hidden</span>`); el.querySelector('.board').setAttribute('aria-label', `${x.names[p]}: ${pts(sum)} showing, ${see.filter(v => v === HIDDEN).length} hidden`); } else $('mine').textContent = `${num(sum)} showing, ${see.filter(v => v === HIDDEN).length} hidden`; });
   $('me').classList.toggle('go', my && ph !== 'take');
   const take = my && ph === 'take', drop = my && (ph === 'second' || ph === 'place' && !x.turn?.forced), html = [['deck', take, face(HIDDEN), 'Deck', 'Draw from the deck'], ['disc', take || drop, face(V.top), drop && V.taken && ph === 'place' ? 'Put back' : 'Discard', take ? `Take the ${V.top}` : 'Discard your card'], ['hand', false, face(V.hand), V.turn >= 0 && !mine(V.turn) ? x.names[V.turn] : 'Your card', 'Card in hand']];
-  $('piles').innerHTML = html.slice(0, 2).map(([id, can, f, t, a]) => `<button class="pile${can ? ' can' : ''}" id="${id}" ${can ? '' : 'disabled'} aria-label="${a}">${f}<span>${t}</span></button>`).join('');
-  $('hand').innerHTML = html[2][2] + `<span>${html[2][3]}</span>`;
+  fill($('piles'), html.slice(0, 2).map(([id, can, f, t, a]) => `<button class="pile${can ? ' can' : ''}" id="${id}" ${can ? '' : 'disabled'} aria-label="${a}">${f}<span>${t}</span></button>`).join(''));
+  fill($('hand'), html[2][2] + `<span>${html[2][3]}</span>`);
   const spot = 1 + x.totals.filter(t => t < x.totals[ME]).length, nth = n => n + (['th', 'st', 'nd', 'rd'][n] || 'th');
-  $('totals').innerHTML = `<button id="lbOpen" aria-label="Open the leaderboard"><small>Scores</small><b>${num(x.totals[ME])}</b><span>${x.round > 1 || x.scored ? nth(spot) + ' of ' + x.names.length : 'Leaderboard'}</span></button><div id="lbSide"><b>Game score</b><div>${x.names.map((_, k) => (ME + k) % x.names.length).map(p => `<p${V.turn === p ? ' class="on"' : ''}><span>${mine(p) ? 'You' : x.names[p]}</span><b>${num(x.totals[p])}</b></p>`).join('')}</div></div>`; if ($('lb').open) ranks();
-  const g = x.g, boom = g.count > 0 && g.ender < 0 && !g.over, laps = Math.ceil(g.count / x.names.length), last = !g.over && (g.ender >= 0 || boom), two = g.left > g.boards.length; $('last').hidden = !last; $('game').classList.toggle('ending', last);
+  fill($('totals'), `<button id="lbOpen" aria-label="Open the leaderboard"><small>Scores</small><b>${num(x.totals[ME])}</b><span>${x.round > 1 || x.scored ? nth(spot) + ' of ' + x.names.length : 'Leaderboard'}</span></button><div id="lbSide"><b>Game score</b><div>${x.names.map((_, k) => (ME + k) % x.names.length).map(p => `<p${V.turn === p ? ' class="on"' : ''}><span>${mine(p) ? 'You' : x.names[p]}</span><b>${num(x.totals[p])}</b></p>`).join('')}</div></div>`); if ($('lb').open) ranks();
+  const g = x.g, boom = g.count > 0 && g.ender < 0 && !g.over, laps = Math.ceil(g.count / x.names.length), last = !g.over && (g.ender >= 0 || boom), two = Math.min(g.left, g.count || Infinity) > g.boards.length; $('last').hidden = !last; $('game').classList.toggle('ending', last);
   if (boom) $('last').innerHTML = `<b>${laps < 2 ? mine(V.turn) ? 'Your last turn!' : 'Last turns!' : `${Math.min(laps, SETUP.depth)} turns left`}</b><span>${mine(g.by) ? 'You' : x.names[g.by]} set off the Depth Charge</span>`;
   else if (last) $('last').innerHTML = `<b>${two ? 'Two turns left' : mine(V.turn) ? 'Your last turn!' : 'Last turn!'}</b><span>${mine(g.ender) ? 'You' : x.names[g.ender]} went out</span>`;
-  $('msg').innerHTML = `<b>${V.msg || ''}</b><span>${V.sub || ''}</span>${V.button || ''}`; $('slides').hidden = ph !== 'slide';
+  fill($('msg'), `<b>${V.msg || ''}</b><span>${V.sub || ''}</span>${V.button || ''}`); $('slides').hidden = ph !== 'slide';
 }
 const cell = (p, i) => seatEl(p)?.querySelector(`[data-i="${i}"] .c`), at2 = id => document.querySelector(`#${id} .c`);
 async function fly(v, from, to, ms = 330) { // moves a copy of a card across the table
@@ -495,8 +500,8 @@ function flip(p, list) { // turns over someone's starting cards (on the host, or
   const b = S.game.g.boards[p]; if (!choosing().includes(p)) return; let any = false; for (const i of list) if (Rules.mayFlip(b, i, S.game.g.extra?.[p])) { b.see[i] = b.card[i]; any = true; } if (any) { tell(p, []); begin(); }
 }
 async function begin() {
-  const my = ++run, x = S.game, g = x.g; save(); if (g.over) return endRound(my); if (choosing().length) return choose(); picks = []; const last = g.ender >= 0, p = g.turn; if (!g.turns && !x.turn) V.sub = '';
-  if (mine(p)) { const t = x.turn; busy = false; if (!g.track.length) Rules.mark(g); x.turn = t || { phase: 'take' }; if (!t && g.puff) { const v = Rules.sting(g); x.turn = { phase: 'place', hand: v, taken: true, forced: true }; tell(ME, [snap({ do: 'take', card: v, forced: true })]); } if (x.turn.phase === 'sets') return sets(my); return prompt(); }
+  const my = ++run, x = S.game, g = x.g; save(); if (g.over) return endRound(my); if (choosing().length) return choose(); picks = []; Rules.begin(g); const last = g.ender >= 0, p = g.turn; if (!g.turns && !x.turn) V.sub = '';
+  if (mine(p)) { const t = x.turn; busy = false; x.turn = t || { phase: 'take' }; if (!t && g.puff) { const v = Rules.sting(g); x.turn = { phase: 'place', hand: v, taken: true, forced: true }; tell(ME, [snap({ do: 'take', card: v, forced: true })]); } if (x.turn.phase === 'sets') return sets(my); return prompt(); }
   const bot = x.levels[p]; busy = true; sync({ hand: x.turn?.hand ?? null, phase: 'wait', msg: `${x.names[p]} is playing`, sub: V.sub || '' });
   if (!bot && net()?.host && net().away.includes(p)) { V.msg = `${x.names[p]} is away`; V.sub = ''; V.button = `<div class="two"><button data-do="cover">Play this turn</button><button data-do="stand">Bot takes over</button></div>`; show(); }
   if (!bot || (x.online && !net()?.host)) return; await wait(x.names.length > 4 ? 200 : 350); if (my === run) botTurn(my);
@@ -508,7 +513,7 @@ function heard(m) { // a friend's (or the host's bot's) moves arrive here
 }
 async function next() {
   playing = true; const my = ++run; busy = true;
-  while (queue.length) { const m = queue[0]; if (queue.length < 4 && m.film.length && V.see) { V.turn = m.p; V.phase = 'wait'; V.button = ''; setPace(m.x, m.p); let ok = true; try { ok = await movie(my, m.p, m.film); } catch (err) { console.log('film', err.message); } pace = 1; if (!ok) return; } if (my !== run) return; queue.shift(); S.game = m.x; Rules.tune(m.x.g); save(); }
+  while (queue.length) { const m = queue[0]; if (queue.length < 4 && m.film.length && V.see) { V.turn = m.p; V.phase = 'wait'; V.button = ''; setPace(m.x, m.p); let ok = true; try { ok = await movie(my, m.p, m.film); } catch (err) { console.log('film', err.message); } pace = 1; if (!ok) return; } if (my !== run) return; queue.shift(); if (!m.film.length) V.sub = ''; S.game = m.x; Rules.tune(m.x.g); save(); }
   playing = false; begin();
 }
 function prompt() { // my move
@@ -551,7 +556,7 @@ const tap = i => {
   if (V.phase === 'pick') return pick(i); const x = S.game, g = x.g, b = g.boards[ME], dive = V.phase === 'dive', v = dive ? b.card[i] : x.turn?.hand; if (busy || V.turn !== ME || !spotOk(i)) return; if (V.phase === 'crab') return crabPick(i); if (v == null) return;
   if (b.see[i] !== HIDDEN || Rules.hidden(b) > 1 || g.ender >= 0) return put(i);
   const see = [...b.see]; see[i] = v; const sum = Rules.settled(see), rival = Math.min(...g.boards.map((o, p) => p === ME ? Infinity : Rules.points(o) + Math.round(MEAN * Rules.hidden(o))));
-  dialog(`<h2 id="dlgT">Go out?</h2><p>This is your last hidden card, so the round ends after everyone else gets ${SETUP.last === 1 ? 'one more turn' : 'two more turns'}.</p><p style="margin-top:8px">${dive ? `You show <b>${pts(Rules.points(b))}</b>, plus whatever this card is.` : `You'd have <b>about ${pts(sum)}</b>.`} The closest player is heading for about ${num(rival)}.${SETUP.double && sum > 0 ? ' If you don\u2019t finish lowest, your score doubles.' : ''}</p><button class="main" data-do="close">Not yet</button><button data-out="${i}">Yes, go out</button>`);
+  dialog(`<h2 id="dlgT">Go out?</h2><p>This is your last hidden card, ${g.count > 0 ? 'so you\u2019ll be the one who went out.' : `so the round ends after everyone else gets ${SETUP.last === 1 ? 'one more turn' : 'two more turns'}.`}</p><p style="margin-top:8px">${dive ? `You show <b>${pts(Rules.points(b))}</b>, plus whatever this card is.` : `You'd have <b>about ${pts(sum)}</b>.`} The closest player is heading for about ${num(rival)}.${SETUP.double && sum > 0 ? ' If you don\u2019t finish lowest, your score doubles.' : ''}</p><button class="main" data-do="close">Not yet</button><button data-out="${i}">Yes, go out</button>`);
 };
 const put = i => V.phase === 'dive' ? diveFlip(i) : V.turn === ME && S.game.turn?.hand != null && act(async my => {
   const x = S.game, t = x.turn, v = t.hand, second = t.phase === 'second', from = at2('hand'), to = cell(ME, i), out = Rules.replace(x.g, i, v);
@@ -585,7 +590,7 @@ async function movie(my, p, film) {
     else if (f.do === 'pass') { said.push('passed'); brief.push('passed'); }
     else if (f.do === 'discard' || f.do === 'untake') { if (f.do === 'untake') said.push('put it back'); V.hand = null; const from = at2('hand'); await fly(f.card, from, at2('disc')); if (my !== run) return; V.top = f.top; }
     else { const was = V.see[p][f.slot]; brief = brief.filter(t => !/^(took|drew)/.test(t)); brief.push(f.do === 'back' ? `${num(f.card)} back` : `${num(f.card)} on ${was === HIDDEN ? 'hidden' : num(was)}`); said.push(f.do === 'back' ? 'put it back' : `put the ${num(f.card)} on ${was === HIDDEN ? 'a hidden card' : an(was)}`); await fly(f.card, at2('hand'), cell(p, f.slot), 300); if (my !== run) return; V.see[p] = f.see; V.id[p] = f.id; V.hand = f.out; }
-    const line = Rules.findSet(V.see[p]); V.set = line; V.who = p; V.sub = ''; V.msg = `${x.names[p]} ${said[said.length - 1] || 'is playing'}`; show(); await wait(['charge', 'crab', 'whirl'].includes(f.do) ? 1100 : line ? 650 : film.length < 2 ? 60 : f.do === 'discard' ? 120 : 400); /* one move from a friend: nothing follows yet, so no pause */ if (my !== run) return;
+    const line = Rules.findSet(V.see[p]); V.set = line; V.who = p; V.sub = ''; V.msg = `${x.names[p]} ${said[said.length - 1] || 'is playing'}`; show(); await wait(['charge', 'crab', 'whirl'].includes(f.do) ? 1100 : line ? 650 : film.length < 2 ? 60 : f.do === 'discard' ? 120 : f.do === 'take' || f.do === 'draw' ? 260 : 330); /* one move from a friend: nothing follows yet, so no pause */ if (my !== run) return;
   }
   V.sub = brief.length ? `${x.names[p]}: ${brief.join(', ')}` : ''; return true;
 }
@@ -704,6 +709,9 @@ function sound(x) { // is this really a game? anything else could freeze or brea
   const s = x?.setup, g = x?.g, n = x?.names?.length; if (!s || !g || !whole(n, 2, 8) || !whole(s.rows, 2, 6) || !whole(s.cols, 4, 8) || !whole(s.flips, 0, 6) || ![1, 2].includes(s.swaps) || ![3, 4].includes(s.set) || !['both', 'rows', 'cols'].includes(s.match) || ![1, 2].includes(s.last) || !Number.isFinite(s.target)) return false;
   const size = s.rows * s.cols, card = v => whole(v, -2, 12); if (typeof x.key !== 'string' || !whole(x.v, 0, 9e5) || !whole(x.e || 0, 0, 9e5) || !whole(x.host || 0, 0, n - 1) || !list(x.names, n, v => typeof v === 'string') || !list(x.totals, n) || !list(x.levels, n, l => l === null || Object.hasOwn(T.LEVELS, l)) || !list(x.ids, n, i => i === null || typeof i === 'string')) return false;
   if (!list(g.boards, n, b => list(b?.card, size) && list(b.see, size, v => card(v) || v === 20 || v === 30) && list(b.id, size)) || !list(g.deck, undefined, card) || !list(g.pile, undefined, card) || !whole(g.turn, 0, n - 1) || !whole(g.ender, -1, n - 1) || (g.over && (!list(g.score, n) || !list(g.raw, n)))) return false;
+  const t = x.turn, maybe = f => v => v === undefined || v === null || f(v), flags = v => Array.isArray(v) && v.length <= n; // the fun twists and the round graph
+  if (!['depth', 'charges', 'puffer', 'puffs', 'crab', 'whirl', 'catch', 'dive', 'ring'].every(k => maybe(v => whole(v, 0, 12))(s[k])) || (t && (!['take', 'place', 'second', 'sets', 'dive'].includes(t.phase) || !maybe(card)(t.hand))) || !maybe(v => list(v, undefined, r => list(r, n)))(x.past) || !maybe(v => list(v, undefined, r => list(r, n, c => list(c, 2))))(g.track)) return false;
+  if (![g.extra, g.crab, g.grabbed, g.sets, g.charged, g.stung].every(maybe(flags)) || !maybe(v => whole(v, 0, n * 12 + 1))(g.count) || !maybe(v => whole(v, 0, n - 1))(g.by) || !maybe(v => list([].concat(v), undefined, card))(g.free)) return false;
   x.names = x.names.map(clean); return true;
 }
 const film = f => list(f, undefined, s => s && typeof s === 'object') && f.length < 60, seats = v => Array.isArray(v) ? v.filter(p => whole(p, 0, 7)) : [];
