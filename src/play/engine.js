@@ -193,7 +193,7 @@ class Coach {
 
 // Plays the rest of the current player's turn, calling log(step) as it goes.
 function playTurn(g, noise = 0, log = () => {}, w = BEST) {
-  Rules.begin(g); const p = g.turn, b = g.boards[p]; let c = new Coach(g, noise, w), card, slot, removed = false, cleared = false;
+  Rules.begin(g); const p = g.turn, b = g.boards[p], deep = w.deep && typeof Brain !== 'undefined' && Brain.ready && Brain.fits(SETUP), think = () => deep ? new Brain.Deep(g) : new Coach(g, noise, w); let c = think(), card, slot, removed = false, cleared = false;
   const calm = !noise || Math.random() > noise / 14; // weaker bots forget the twists more often
   if (Rules.mayCharge(g) && calm && c.points + c.mean * c.hiddenN < c.rival - 14) { Rules.charge(g); log({ do: 'charge' }); c = new Coach(g, noise, w); }
   const forced = g.puff;
@@ -202,14 +202,14 @@ function playTurn(g, noise = 0, log = () => {}, w = BEST) {
     const usual = SETUP.crab || SETUP.dive ? Math.min(c.drawValue(), c.take().value) : 0, grab = Rules.mayCrab(g) && calm ? c.bestGrab(g) : null, dive = Rules.mayDive(g) && !c.last && calm && c.hiddenN > SETUP.dive + 1 ? SETUP.dive * (c.mean - c.hid) + 1 : 0;
     if (grab && grab.value < usual - 8 && grab.value <= dive) { const [mine, theirs] = Rules.crabSwap(g, grab.i, grab.p, grab.j); log({ do: 'crab', card: mine, out: theirs, who: grab.p, slot: grab.i, to: grab.j }); return Rules.endTurn(g); }
     if (dive && dive < usual - 1) { for (let k = 0; k < SETUP.dive; k++) { const i = b.see.indexOf(HIDDEN); b.see[i] = b.card[i]; log({ do: 'dive', card: b.card[i], slot: i }); } if (Rules.auto(g, p)) log({ do: 'tidy' }); return Rules.endTurn(g); }
-    const t = c.take(); if (t.take) { card = g.pile.pop(); slot = t.slot; log({ do: 'take', card }); } else { card = Rules.draw(g); slot = c.place(card); log({ do: 'draw', card }); }
+    const t = c.take(g); if (t.take) { card = g.pile.pop(); slot = t.slot; log({ do: 'take', card }); } else { card = Rules.draw(g); slot = c.place(card); log({ do: 'draw', card }); }
   }
   const put = (what, i) => {
     const was = b.see[i], out = Rules.replace(g, i, card); log({ do: what, card, slot: i, out, was }); card = out; removed = false;
-    for (let line; (line = Rules.findSet(b.see));) { const o = [false, true].map(d => Rules.slide([...b.see], line, d)), v = Rules.removeSet(g, p, line, new Coach(g).downFirst(o[0], o[1])); removed = cleared = true; log({ do: 'set', card: v }); }
+    for (let line; (line = Rules.findSet(b.see));) { const o = [false, true].map(d => Rules.slide([...b.see], line, d)), v = Rules.removeSet(g, p, line, (deep ? think() : new Coach(g)).downFirst(o[0], o[1])); removed = cleared = true; log({ do: 'set', card: v }); }
   };
   if (slot < 0) log({ do: 'pass', card });
-  else { put('put', slot); const next = SETUP.swaps === 1 ? -1 : new Coach(g, noise, w).second(card, removed ? -1 : slot, false, forced); if (next >= 0) put(!removed && next === slot ? 'back' : 'then', next); }
+  else { put('put', slot); const next = SETUP.swaps === 1 ? -1 : think().second(card, removed ? -1 : slot, false, forced); if (next >= 0) put(!removed && next === slot ? 'back' : 'then', next); }
   Rules.discard(g, card, cleared); log({ do: 'discard', card }); if (Rules.whirl(g, card)) log({ do: 'whirl' }); Rules.endTurn(g);
 }
 if (typeof module !== 'undefined') module.exports = { HOUSE, useSetup, HIDDEN, EMPTY, MEAN, COUNT, at, Rules, Coach, playTurn, BEST };

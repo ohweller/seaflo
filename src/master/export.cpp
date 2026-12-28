@@ -1,0 +1,11 @@
+// weights as text for the page, the same rounding written back for testing, and positions with the choices made on them
+#include "deep.h"
+#include "league.h"
+static std::string raw; static void row(float* p, int n, int step = 1) { float m = 1e-9; for (int k = 0; k < n; k++) m = std::max(m, std::abs(p[k * step])); float s = m / 127; raw.append((char*)&s, 4); for (int k = 0; k < n; k++) { int q = std::lround(p[k * step] / s); raw.push_back((char)q); p[k * step] = q * s; } }
+int main(int ac, char** v) { static Net w; w.load(v[1]); League l = loadLeague("strategies.txt"); Params base = find(l, "Table rules").p;
+    for (auto& a : w.a) row(a, H1); row(w.ab, H1); for (auto& a : w.b) row(a, H1); row(w.bb, H2); for (auto& a : w.c) row(a, H2); row(&w.cb[0], 1); row(&w.cb[1], 1); row(&w.l[0][0], IN, 8); row(&w.l[0][1], IN, 8); w.save(v[2]);
+    const char* t = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"; std::string o; for (size_t i = 0; i < raw.size(); i += 3) { uint32_t x = (uint8_t)raw[i] << 16 | (i + 1 < raw.size() ? (uint8_t)raw[i + 1] << 8 : 0) | (i + 2 < raw.size() ? (uint8_t)raw[i + 2] : 0); o += t[x >> 18]; o += t[x >> 12 & 63]; o += i + 1 < raw.size() ? t[x >> 6 & 63] : '='; o += i + 2 < raw.size() ? t[x & 63] : '='; }
+    FILE* f = fopen(v[3], "w"); fputs(o.c_str(), f); fclose(f); printf("%zu bytes\n", o.size());
+    f = fopen(v[4], "w"); Rng r(11); Planner p(base); Deep d(w, base, 6, 60); fprintf(f, "[");
+    for (int k = 0, n = 0; k < 40; k++) { Game g; g.deal(2 + k % 4, 0, r); while (!g.over) { if (g.ender < 0 && g.mine().hidden > 2) { d.start(g); int card = r.below(15) - 2, a1, a2; float e1 = d.bestFirst(g, card, a1); const Board& b = g.mine(); float e2 = d.after(b.see, b.hidden, b.points, card, Deep::ANY, a2);
+        fprintf(f, "%s{\"boards\":[", n++ ? "," : ""); for (int q = 0; q < g.players; q++) { fprintf(f, "%s[", q ? "," : ""); for (int i = 0; i < 24; i++) fprintf(f, "%s%d", i ? "," : "", g.board[q].see[i]); fprintf(f, "]"); } fprintf(f, "],\"turn\":%d,\"turns\":%d,\"card\":%d,\"first\":[%d,%.4f],\"second\":[%d,%.4f],\"draw\":%.4f,\"take\":%d,\"pile\":[", g.turn, g.turns, card, a1, e1, a2, e2, d.drawing(g), d.take(g)); for (int i = 0; i < g.pileN; i++) fprintf(f, "%s%d", i ? "," : "", g.pile[i]); fprintf(f, "]}"); } playTurn(g, p, r); } } fprintf(f, "]"); fclose(f); }
