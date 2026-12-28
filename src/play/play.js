@@ -139,10 +139,13 @@ let sound = null;
 function wake() { // phones only allow sound after a tap, so get it ready on taps at an online table
   if (S.mute || !S.game?.online || $('game').hidden) return; try { if (!sound) { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; sound = new (window.AudioContext || window.webkitAudioContext)(); } if (sound.state !== 'running') sound.resume()?.catch?.(() => { }); } catch { } // ambient: follows the silent switch and leaves music playing
 }
-for (const k of ['pointerup', 'keyup']) addEventListener(k, wake, true);
-function chime() { // two soft notes
-  if (S.mute || sound?.state !== 'running') return; const t = sound.currentTime + .02;
-  for (const [f, at] of [[659.25, 0], [987.77, .16]]) for (const [m, v] of [[1, .22], [2, .05]]) { const o = sound.createOscillator(), a = sound.createGain(); o.frequency.value = f * m; a.gain.setValueAtTime(0, t + at); a.gain.linearRampToValueAtTime(v, t + at + .012); a.gain.exponentialRampToValueAtTime(.0005, t + at + .8); o.connect(a).connect(sound.destination); o.start(t + at); o.stop(t + at + .85); }
+for (const k of ['touchend', 'pointerup', 'click', 'keyup']) addEventListener(k, wake, { capture: true, passive: true }); // iPhones count only some of these as a tap
+function chime() { // two notes
+  if (S.mute || !sound) return; if (sound.state !== 'running') { const t0 = Date.now(); return void sound.resume()?.then?.(() => { if (sound.state === 'running' && Date.now() - t0 < 1500) ring(); }).catch?.(() => { }); } ring();
+}
+function ring() {
+  const t = sound.currentTime + .03, all = sound.createGain(); all.gain.value = .8; all.connect(sound.destination);
+  for (const [f, at] of [[659.25, 0], [987.77, .17]]) for (const [m, v] of [[1, .5], [2, .22], [3, .08]]) { const o = sound.createOscillator(), a = sound.createGain(); o.frequency.value = f * m; a.gain.setValueAtTime(0, t + at); a.gain.linearRampToValueAtTime(v, t + at + .01); a.gain.exponentialRampToValueAtTime(.0005, t + at + 1); o.connect(a).connect(all); o.start(t + at); o.stop(t + at + 1.05); }
 }
 function banner() {
   const e = $('turn'); clearTimeout(nudgeEnd); try { e.hidePopover?.(); } catch { } e.textContent = S.game.g.ender >= 0 && SETUP.last === 1 ? 'Your last turn!' : 'Your turn!'; e.hidden = false; try { e.showPopover?.(); } catch { } // as a popover it also sits above an open window
