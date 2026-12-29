@@ -27,6 +27,7 @@ const awake = async () => { try { lock?.release?.(); lock = await navigator.wake
 const Net = self.Net = {
   on: false, host: false, away: [], slow: [], me: () => me(),
   picks(is) { put(room, { t: 'pick', is }); },
+  wave(i) { if (Net.host) all({ t: 'wave', p: T.me, i }); else put(room, { t: 'wave', i }); }, // a reaction
   send(m) { m = JSON.parse(JSON.stringify(m)); Net.host ? all(m) : put(room, m); },
   start(x) { conns.forEach(c => { const seat = x.ids?.indexOf(c.who); if (seat >= 0 && seat !== T.me) put(c, { t: 'start', x, seat }); }); },
   leave() { if (!Net.on && !peer) return; Net.on = Net.host = false; Net.away = []; Net.slow = []; clearInterval(beat); peer?.destroy(); peer = room = null; conns = []; lock?.release?.(); status(''); $('dlg').close(); },
@@ -60,6 +61,7 @@ function openRoom(want, again) { // again: 'lobby' or 'game' when the room alrea
     c.on('data', safe(m => {
       c.seen = Date.now(); if (m.t === 'hi') { c.b = m.b | 0; hello(c, m); status(said); }
       else if (m.t === 'pong') c.rtt = Date.now() - m.at;
+      else if (m.t === 'wave') { const p = S().game?.ids?.indexOf(c.who); if (p >= 0 && Number.isInteger(m.i) && m.i >= 0 && m.i < React.count && Date.now() - (c.waved || 0) > 700) { c.waved = Date.now(); React.show(p, m.i); all({ t: 'wave', p, i: m.i }, c); } }
       else if (m.t === 'pick') { const seat = S().game?.ids?.indexOf(c.who); if (seat >= 0 && Array.isArray(m.is) && !$('game').hidden) T.flip(seat, m.is.filter(Number.isInteger).slice(0, 48)); }
       else if (m.t === 'play') { const x = T.truth(), seat = x?.ids?.indexOf(c.who); if (!(seat >= 0) || !m.x?.g) return; if (m.p === seat && x.g.turn === seat && Array.isArray(m.film) && m.x.key === x.key && T.age(m.x) === T.age(x) + 1 && T.heard({ ...m, x: keepSeats(x, m.x) })) all(m, c); else put(c, { t: 'start', x, seat, back: true, force: true }); }
     }));
@@ -104,6 +106,7 @@ function dial() {
       if (m.t === 'seats') { if (m.gone) claim = undefined; if (claim !== undefined) return; const f = Array.isArray(m.free) ? m.free : [], sig = JSON.stringify(f); if (seating === sig && $('dlg').open) return; seating = sig; return T.dialog(`<h2 id="dlgT">Room ${code} is playing</h2><p>${f.length ? 'Which seat is yours? Pick a bot to join as a new player.' : 'Every seat is taken right now.'}</p>${f.map(q => `<button data-net="seat" data-p="${+q.p}">${q.bot ? `Take over from ${clean(q.nm)} (bot)` : `I\u2019m ${clean(q.nm)}`}</button>`).join('')}<button data-net="quit">Cancel</button>`); }
       if (m.t === 'lobby') { S().room = { code, host: false, lobby: true, at: Date.now() }; T.save(); T.dialog(`<h2 id="dlgT">You\u2019re in room ${code}</h2>${m.names.map(n => `<div class="who"><b>${clean(n)}</b></div>`).join('')}${(Array.isArray(m.bots) ? m.bots : []).map(q => `<div class="who"><b>${clean(q[0])}</b><span>${clean(q[1])} bot</span></div>`).join('')}<p style="margin-top:12px"><b>Waiting for ${clean(m.names[0])} to start.</b></p>${outdated() ? UPDATE : ''}<button data-net="quit">Leave</button>`); }
       else if (m.t === 'start' && m.x?.g) { S().room = { code, host: false }; claim = undefined; seating = ''; const x = S().game; if (m.back && !m.force && x?.key === m.x.key && T.age(x) >= T.age(m.x) && !$('game').hidden) return x.g.over && !$('dlg').open ? T.begin() : T.show(); T.enter(m.x, m.seat); }
+      else if (m.t === 'wave') { if (Number.isInteger(m.p) && Number.isInteger(m.i) && m.p !== T.me) React.show(m.p, m.i); }
       else if (m.t === 'play' && m.x?.g) T.heard(m); else if (m.t === 'away') { Net.away = seats(m.a); refresh(); }
       else if (m.t === 'beat') { put(c, { t: 'pong', at: m.at }); if (m.key) { const was = Net.slow.join(); Net.slow = seats(m.slow); status(Net.slow.includes(S().game?.ids?.indexOf(me())) ? 'Slow connection' : ''); if (was !== Net.slow.join() && !$('game').hidden) T.show(); if (T.picks.length) Net.picks(T.picks); behind(m, c); } }
       else if (m.t === 'no') { const c = code; Net.leave(); if (m.twin && !$('game').hidden) return T.dialog(`<h2 id="dlgT">Open somewhere else</h2><p>This game is open in another tab or window.</p><button class="main" data-net="here" data-c="${c}">Play here instead</button>`); T.dialog(`<h2 id="dlgT">Can\u2019t join</h2><p>${clean(m.why)}</p><button class="main" data-net="friends">Try another room</button>`); } }));

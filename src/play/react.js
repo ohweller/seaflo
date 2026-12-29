@@ -1,0 +1,18 @@
+// react.js - quick reactions in rooms: tap one and it pops up over your seat on everyone's screen. Only the number of the reaction is sent.
+{
+const T = self.Table, $ = id => document.getElementById(id), ALL = ['\ud83d\udc4f', '\ud83d\ude02', '\ud83d\ude31', '\ud83d\ude2d', '\ud83d\udd25', '\ud83d\udc0c', '\ud83e\udd1e', '\u2764\ufe0f'], SAY = ['Clap', 'Laugh', 'Shock', 'Cry', 'Fire', 'Slow', 'Good luck', 'Love'], still = matchMedia('(prefers-reduced-motion:reduce)').matches;
+function show(p, i) {
+  const x = T.S.game; if (!ALL[i] || !x?.online || $('game').hidden || !(p >= 0 && p < x.names.length)) return; const n = x.names.length, el = p === T.me ? $('me') : $('foes').children[(p - T.me + n) % n - 1]; if (!el) return;
+  const r = el.getBoundingClientRect(), b = document.createElement('div'); b.className = 'wave'; b.textContent = ALL[i]; b.setAttribute('role', 'img'); b.setAttribute('aria-label', `${x.names[p]}: ${SAY[i]}`); document.querySelectorAll(`.wave[data-p="${p}"]`).forEach(q => q.remove()); b.dataset.p = p; document.body.append(b);
+  const s = b.getBoundingClientRect(); b.style.left = Math.max(4, Math.min(innerWidth - s.width - 4, r.left + r.width / 2 - s.width / 2)) + 'px'; b.style.top = Math.max(4, Math.min(innerHeight - s.height - 4, p === T.me ? r.top - s.height * .35 : r.top + r.height / 2 - s.height / 2)) + 'px';
+  if (!still) b.animate([{ transform: 'scale(.3)', opacity: 0 }, { transform: 'scale(1.15)', opacity: 1, offset: .12 }, { transform: 'scale(1)', opacity: 1, offset: .2 }, { transform: 'scale(1)', opacity: 1, offset: .82 }, { transform: 'translateY(-14px)', opacity: 0 }], { duration: 2600, fill: 'forwards' }); setTimeout(() => b.remove(), 2600);
+}
+self.React = { show, count: ALL.length };
+const css = document.createElement('style'); css.textContent = `#bar #wave{padding:6px 10px;font-size:20px;line-height:1}#waves{position:fixed;z-index:6;display:grid;grid-template-columns:repeat(4,54px);gap:6px;background:#fff;padding:8px;border-radius:18px;box-shadow:0 10px 30px rgba(0,0,0,.4)}#waves button{background:var(--tint);font-size:27px;min-height:52px;padding:0;line-height:1}.wave{position:fixed;z-index:6;pointer-events:none;font-size:44px;line-height:1;background:#fff;border-radius:50%;width:76px;height:76px;display:grid;place-items:center;box-shadow:0 6px 18px rgba(0,0,0,.35)}`; document.head.append(css);
+const way = document.createElement('button'), tray = document.createElement('div'); way.id = 'wave'; way.hidden = true; way.textContent = '\ud83d\udc4f'; way.setAttribute('aria-label', 'Send a reaction'); way.setAttribute('aria-expanded', 'false'); tray.id = 'waves'; tray.hidden = true; tray.innerHTML = ALL.map((e, i) => `<button data-w="${i}" aria-label="${SAY[i]}">${e}</button>`).join(''); $('menu').before(way); document.body.append(tray);
+const open = on => { tray.hidden = !on; way.setAttribute('aria-expanded', on); if (on) { const r = way.getBoundingClientRect(); tray.style.top = r.bottom + 6 + 'px'; tray.style.left = Math.max(8, Math.min(innerWidth - tray.offsetWidth - 8, r.right - tray.offsetWidth)) + 'px'; } };
+way.onclick = () => open(tray.hidden); let last = 0;
+tray.onclick = e => { const b = e.target.closest('[data-w]'); if (!b) return; open(false); if (Date.now() - last < 900) return; last = Date.now(); show(T.me, +b.dataset.w); self.Net?.wave(+b.dataset.w); };
+document.addEventListener('pointerdown', e => { if (!tray.hidden && !tray.contains(e.target) && !way.contains(e.target)) open(false); }, true);
+setInterval(() => { const on = !!T.S.game?.online && !$('game').hidden && T.S.game.levels.filter(l => !l).length > 1; if (way.hidden === on) { way.hidden = !on; if (!on) open(false); } }, 300);
+}
