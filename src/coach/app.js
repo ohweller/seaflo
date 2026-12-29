@@ -183,7 +183,7 @@ function slide(k) {
 }
 function finishTurn() { const x = S.play; Rules.discard(x.g, x.hand, x.phase !== 'place' && x.removed); x.removed = false; Rules.endTurn(x.g); x.say = ''; begin(); }
 function endRound() {
-  const x = S.play, g = x.g; x.phase = 'over'; x.totals = x.totals.map((t, p) => t + g.score[p]); if (g.ender >= 0) x.starter = g.ender; x.finished = Math.max(...x.totals) >= 100; draw();
+  const x = S.play, g = x.g; x.phase = 'over'; x.totals = x.totals.map((t, p) => t + g.score[p]); x.starter = (x.starter + 1) % x.totals.length; x.finished = Math.max(...x.totals) >= 100; draw();
 }
 
 // ---- practice ----

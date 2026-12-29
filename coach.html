@@ -135,7 +135,7 @@ details .set{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 12px;
   <h2>How a turn works</h2>
   <ol><li>Take the top discard, or draw from the deck.</li><li>Put that card on any of yours. The card that was there comes out.</li><li>Put the card that came out on another spot, put it straight back, or discard it. Discarding ends your turn.</li></ol>
   <p>If you draw a card you can't use, tap the discard pile to pass.</p>
-  <ul><li>Three equal cards touching in a row or column are removed. They go on top of the discard pile, above your last card, and the rest slide left and down, in the order you pick.</li><li>When someone has no hidden cards, everyone else gets one more turn.</li><li>The player who went out scores double if anyone finishes lower. A tie for lowest doesn’t double.</li><li>The game ends when someone reaches 100. Lowest total wins.</li></ul>
+  <ul><li>The first player is picked at random, then the start moves around the table each round.</li><li>Three equal cards touching in a row or column are removed. They go on top of the discard pile, above your last card, and the rest slide left and down, in the order you pick.</li><li>When someone has no hidden cards, everyone else gets one more turn.</li><li>The player who went out scores double if anyone finishes lower. A tie for lowest doesn’t double.</li><li>The game ends when someone reaches 100. Lowest total wins.</li></ul>
   <h2>How the coach works</h2>
   <p class="soft">The coach is a computer strategy that won about 90% of simulated 3-player games against casual players. Its point values are estimates, and it works from slightly different numbers than the Tips page, so a difference of a point or two is a toss-up. It never looks at hidden cards. Unofficial fan project with house rules.</p>
 </section>
@@ -607,7 +607,7 @@ function slide(k) {
 }
 function finishTurn() { const x = S.play; Rules.discard(x.g, x.hand, x.phase !== 'place' && x.removed); x.removed = false; Rules.endTurn(x.g); x.say = ''; begin(); }
 function endRound() {
-  const x = S.play, g = x.g; x.phase = 'over'; x.totals = x.totals.map((t, p) => t + g.score[p]); if (g.ender >= 0) x.starter = g.ender; x.finished = Math.max(...x.totals) >= 100; draw();
+  const x = S.play, g = x.g; x.phase = 'over'; x.totals = x.totals.map((t, p) => t + g.score[p]); x.starter = (x.starter + 1) % x.totals.length; x.finished = Math.max(...x.totals) >= 100; draw();
 }
 
 // ---- practice ----
