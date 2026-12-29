@@ -28,8 +28,8 @@ const Brain = (() => {
   const known = new WeakMap(); // the last look at going out, for the rest of the same turn
   const hid = q => q.reduce((n, v) => n + (v === HIDDEN), 0), pts = q => q.reduce((s, v) => v < HIDDEN ? s + v : s, 0), tmp = acc(), tmp2 = acc(), tmp3 = acc();
   class Deep {
-    constructor(g, most = 6, tries = 50) {
-      this.g = g; this.me = g.turn; this.b = g.boards[g.turn]; this.see = this.b.see; this.hidden = hid(this.see); this.points = pts(this.see); this.most = most; this.guide = new Coach(g, 0, BEST); this.last = this.guide.last; if (this.last) return;
+    constructor(g, most = 6, tries = 50, bare = false) { // bare: the look-ahead decides, so skip the preparation
+      this.g = g; this.me = g.turn; this.b = g.boards[g.turn]; this.see = this.b.see; this.hidden = hid(this.see); this.points = pts(this.see); this.most = most; this.guide = new Coach(g, 0, BEST); this.last = this.guide.last; if (this.last || bare) return;
       const n = g.boards.length, packs = Math.ceil((n * N + 25) / 150), left = COUNT.map(c => c * packs); for (const v of g.pile) left[v + 2]--; for (const o of g.boards) for (const v of o.see) if (v < HIDDEN) left[v + 2]--;
       const all = left.reduce((s, c) => s + c, 0); this.u = left.map((c, k) => all > 0 ? c / all : COUNT[k] / 150);
       const t = this.rest = acc(), f = (k, x) => add(t, k, x); t.h.set(AB); const nb = g.boards[(this.me + 1) % n].see, nh = hid(nb), np = pts(nb); let filled = 0, high = 0; for (let i = 0; i < N; i++) if (nb[i] !== EMPTY) filled |= 1 << i;
@@ -40,7 +40,7 @@ const Brain = (() => {
       this.mix = acc(); for (let v = 0; v < 15; v++) add(this.mix, TOP + v, this.u[v]); if (this.hidden <= 2) { const k = known.get(g); if (k?.turns === g.turns) this.outs = k.outs; else { this.ending(tries); known.set(g, { turns: g.turns, outs: this.outs }); } }
     }
     ending(tries) { // what each total is worth if this turn ends the round for me: everyone else's last turn, played out on imagined cards
-      const o = this.outs = new Float64Array(80), { g, me } = this;
+      const o = this.outs = new Float64Array(80), { g, me } = this; tries = Math.ceil(Math.min(tries, 160 / (g.boards.length - 1))); // bigger tables take longer each time
       for (let k = 0; k < tries; k++) {
         const pool = [...g.deck]; g.boards.forEach(b => b.see.forEach((v, i) => { if (v === HIDDEN) pool.push(b.card[i]); })); for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; } // shuffled again, so nothing here depends on the real ones
         const s = { ...g, boards: g.boards.map(b => ({ see: [...b.see], card: b.see.map(v => v === HIDDEN ? pool.pop() : v === EMPTY ? 0 : v), id: [...b.id] })), deck: pool, pile: [...g.pile], ender: me, left: g.boards.length, track: [], sets: [], stung: [], crab: [], grabbed: [], charged: [] }; Rules.endTurn(s); while (!s.over) playTurn(s, 0);
