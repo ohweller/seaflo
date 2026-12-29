@@ -517,9 +517,10 @@ let V = {}, run = 0, busy = false, ME = 0, queue = [], playing = false, counted 
 const net = () => self.Net?.on ? self.Net : null, mine = p => p === ME, foe = p => $('foes').children[(p - ME + S.game.names.length) % S.game.names.length - 1], seatEl = p => mine(p) ? $('me') : foe(p);
 // // V: what the table shows; run: cancels old animations
 const roomCode = () => S.game?.online && S.room?.code ? `<p class="code">Room code <b>${S.room.code}</b></p>` : '';
-const save = () => { if (S.game?.online && S.room?.code && !S.room.lobby) keep(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
-const DAY = 864e5;
-function keep() { // every player's device remembers its rooms for a day
+const save = () => { if (S.live && S.game?.online && S.room?.code && !S.room.lobby) keep(); if (S.game && !S.game.online && !S.game.pass) S.solo = S.game; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
+const DAY = 3 * 864e5; // how long a room stays on the home screen: three days
+const ago = t => { const m = Math.round((Date.now() - t) / 6e4), h = Math.round(m / 60), d = Math.round(h / 24); return m < 2 ? 'just now' : m < 60 ? `${m} minutes ago` : h < 24 ? h === 1 ? 'an hour ago' : `${h} hours ago` : d === 1 ? 'yesterday' : `${d} days ago`; };
+function keep() { // every player's device remembers its rooms
   const all = S.rooms ||= {}; all[S.room.code] = { x: S.game, at: Date.now() }; for (const [c] of Object.entries(all).sort((p, q) => q[1].at - p[1].at).filter(([, r], i) => i > 5 || Date.now() - r.at > DAY)) delete all[c];
 }
 const hurry = () => S.fast || queue.length > 1; // several moves waiting: catch up
@@ -776,7 +777,7 @@ function home() {
   $('colSum').textContent = `${SCHEMES[S.scheme || 'ocean'][0]} table, ${CARD_THEMES[S.cards || 'sunset'][0].toLowerCase()}`;
   $('cards').innerHTML = Object.entries(CARD_THEMES).map(([k, [nm]]) => { const c = cardColors(k); return `<button data-cards="${k}" aria-label="${nm} cards" aria-pressed="${k === (S.cards || 'sunset')}"><span>${[-2, 1, 4, 8, 12].map(v => `<i style="${c[v]}">${num(v)}</i>`).join('')}</span>${nm}</button>`; }).join('');
   $('sum').textContent = sum(s); const st = S.stats[kindOf({ setup: s, levels: S.bots })];
-  $('levelNote').textContent = (S.bots.every(l => l === S.bots[0]) ? LEVELS[S.bots[0]].note : '') + (st ? ` You've won ${st.w} of ${st.n} at a table like this.` : ''); $('resume').hidden = !S.game || S.game.done || S.game.online; $('rooms').innerHTML = self.Net ? Object.entries(S.rooms || {}).filter(([, r]) => Date.now() - r.at < DAY && !r.x.done).sort((p, q) => q[1].at - p[1].at).map(([c, r]) => `<button data-room="${c}"><b>Back to room ${c}</b><small>Round ${r.x.round} with ${r.x.names.filter((_, p) => r.x.ids?.[p] !== self.Net.me()).join(', ')}</small></button>`).join('') : ''; save();
+  $('levelNote').textContent = (S.bots.every(l => l === S.bots[0]) ? LEVELS[S.bots[0]].note : '') + (st ? ` You've won ${st.w} of ${st.n} at a table like this.` : ''); if (S.game && !S.game.online && !S.game.pass) S.solo = S.game; $('resume').hidden = !S.solo || S.solo.done; $('rooms').innerHTML = self.Net ? Object.entries(S.rooms || {}).filter(([, r]) => Date.now() - r.at < DAY && !r.x.done).sort((p, q) => q[1].at - p[1].at).map(([c, r]) => `<button data-room="${c}"><b>Back to room ${c}</b><small>Round ${r.x.round} with ${r.x.names.filter((_, p) => r.x.ids?.[p] !== self.Net.me()).join(', ')}, ${ago(r.at)}</small></button>`).join('') : ''; save();
 }
 const DO = { close: () => { $('dlg').close(); }, round: newRound, again: () => S.game.online ? net()?.host && deal0({ setup: S.game.setup, names: S.game.names, levels: S.game.levels, ids: S.game.ids, host: S.game.host, e: S.game.e, n: (S.game.n || 0) + 1, online: true }) : newGame(), cover: () => cover(), stand, home,
   charge: () => dialog(`<h2 id="dlgT">Set off the Depth Charge?</h2><p>${(S.game.g.charged[ME] || 0) + 1 < SETUP.charges ? `You\u2019ll have ${SETUP.charges - 1 - (S.game.g.charged[ME] || 0)} left this game.` : 'It\u2019s the only one you have left this game.'} Everyone gets ${SETUP.depth} more turns, then the round ends, hidden cards and all.${SETUP.double ? ' If anyone finishes lower than you, your score doubles.' : ''}</p><button class="main" data-do="close">Not yet</button><button data-do="boom">Yes, set it off</button>`),
@@ -794,7 +795,7 @@ $('home').onclick = e => {
   const b = e.target.closest('button'), d = b?.dataset; if (!d) return; if (d.room) return self.Net.resume(d.room); if (d.scheme) S.scheme = d.scheme; else if (d.cards) S.cards = d.cards; else if (d.drop) { S.botNames = S.bots.map((_, i) => botName(i)); S.bots.splice(+d.drop, 1); S.botNames.splice(+d.drop, 1); } else if (d.add) { S.botNames = S.bots.map((_, i) => botName(i)); S.bots.push(S.bots[S.bots.length - 1]); S.botNames.push(NAMES.slice(1).find(n => !S.botNames.includes(n))); }
   else if (d.knob) S.setup[d.knob] = { true: true, false: false }[d.k] ?? (isNaN(d.k) ? d.k : +d.k); else if (d.twist) S.setup[d.twist] = S.setup[d.twist] ? 0 : TWISTS.find(t => t[0] === d.twist)[3]; else if (d.calm) for (const [k] of TWISTS) S.setup[k] = HOUSE[k]; else if (d.reset) S.setup = { ...S.setup, rows: 4, cols: 6, flips: 4, swaps: 2, set: 3, match: 'both', last: 1, double: true, target: 100 }; else return; home();
 };
-$('start').onclick = newGame; $('resume').onclick = () => { ME = 0; open(); };
+$('start').onclick = newGame; $('resume').onclick = () => { S.game = S.solo; ME = 0; open(); };
 $('home').onchange = e => { const t = e.target; if (t.dataset.name) { const i = +t.dataset.name; (S.botNames ||= [])[i] = tidy(t.value); t.value = botName(i); return save(); } else if (t.dataset.bot) S.bots[+t.dataset.bot] = t.value; else if (t.id === 'target') { t.value = S.setup.target = Math.max(0, Math.min(9999, Math.round(+t.value) || 0)); useSetup(S.setup); $('sum').textContent = sum(S.setup); return save(); } else return; home(); }; $('rules1').onclick = DO.rules; $('tips').onclick = () => { save(); location.href = COACH + '#play'; }; $('learn').onclick = () => { save(); location.href = COACH + '#learn'; };
 $('piles').onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled) return; b.id === 'deck' ? deck() : discard(); };
 $('me').onclick = e => { const b = e.target.closest('button'); if (b && !b.disabled) tap(+b.dataset.i); };
@@ -808,7 +809,7 @@ self.Table = { botName, twists: () => active(S.setup).map(t => t[1]).join(', '),
 <script>
 // pass.js - one phone passed around the table. It only uses what play.js offers other files (self.Table) and changes nothing in it.
 {
-const T = self.Table, $ = id => document.getElementById(id), KEY = 'lowbehold-pass', MOST = 8, esc = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+const T = self.Table, $ = id => document.getElementById(id), KEY = 'lowbehold-pass', GAME = 'lowbehold-pass-game', MOST = 8, esc = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 const tidyName = s => String(s || '').replace(/[^\p{L}\p{M}\p{N} .'-]/gu, '').replace(/'/g, '\u2019').trim().slice(0, 12);
 let seats = [{ n: '', l: null }, { n: '', l: null }]; try { const s = JSON.parse(localStorage.getItem(KEY)); if (Array.isArray(s) && s.length > 1 && s.length <= MOST) seats = s.map(p => ({ n: tidyName(p?.n), l: Object.hasOwn(T.LEVELS, p?.l) ? p.l : null })); } catch { }
 const mine = () => { const x = T.S.game; return x?.pass && !x.online && !$('game').hidden ? x : null; }, hold = x => x.names[T.me];
@@ -841,8 +842,10 @@ function next(x) { // the person the table is waiting for, if they aren't holdin
   if (said === 'Waiting for the others') return x.levels.findIndex((l, p) => !l && p !== T.me && !g.turns && g.boards[p].see.filter(v => v !== HIDDEN).length < Rules.starts(g.extra?.[p]));
   return g.turn !== T.me && !x.levels[g.turn] && said === `${x.names[g.turn]} is playing` ? g.turn : -1; // said only once the last move has been shown
 }
+let kept = '';
 setInterval(() => {
   const x = mine(); if (!x || document.hidden) return; const S = T.S, tag = x.key + x.round; if (S.last !== tag) S.last = tag; // these games don't count towards anyone's wins against bots
+  if (kept !== tag + x.v) { kept = tag + x.v; try { localStorage.setItem(GAME, JSON.stringify(x)); } catch { } } // its own copy, so other games don't replace it
   const p = next(x); if (p < 0 || $('dlg').open || $('lb').open) return; const g = x.g, flip = !g.turns && g.boards[p].see.filter(v => v !== HIDDEN).length < Rules.starts(g.extra?.[p]);
   T.dialog(`<h2 id="dlgT">Pass the phone to ${esc(x.names[p])}</h2><p>${flip ? 'Time to flip your starting cards.' : g.ender >= 0 ? `${esc(x.names[g.ender])} went out, so this is ${esc(x.names[p])}\u2019s last turn.` : `It\u2019s ${esc(x.names[p])}\u2019s turn.`}</p><button class="main" data-pass="take">I\u2019m ${esc(x.names[p])}</button>`);
 }, 120);
@@ -857,8 +860,11 @@ function rename() {
 new MutationObserver(rename).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden'] });
 
 // ---- the way in ----
-const css = document.createElement('style'); css.textContent = '.seatRow{display:grid;grid-template-columns:1fr 1fr 44px;gap:8px;margin-top:10px}.seatRow>*{margin:0!important;min-width:0;width:100%}.seatRow button{padding:0;font-size:22px}#home .go>#pass~#rules1{grid-column:auto}#dlg .seatRow select{font:700 16px Nunito,sans-serif;min-height:46px;border:0;border-radius:14px;padding:8px 6px 8px 12px;background:var(--tint);color:var(--dark)}'; document.head.append(css);
+const css = document.createElement('style'); css.textContent = '.seatRow{display:grid;grid-template-columns:1fr 1fr 44px;gap:8px;margin-top:10px}.seatRow>*{margin:0!important;min-width:0;width:100%}.seatRow button{padding:0;font-size:22px}#home .go>#pass~#rules1{grid-column:auto}#home .go>#passBack{grid-column:1/-1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#dlg .seatRow select{font:700 16px Nunito,sans-serif;min-height:46px;border:0;border-radius:14px;padding:8px 6px 8px 12px;background:var(--tint);color:var(--dark)}'; document.head.append(css);
 const way = document.createElement('button'); way.id = 'pass'; way.textContent = 'Pass one phone'; way.onclick = setup; $('tips').after(way);
+const back = document.createElement('button'); back.id = 'passBack'; back.hidden = true; $('resume').after(back); const saved = () => { try { const x = JSON.parse(localStorage.getItem(GAME)); return x?.pass && !x.done && x.g?.boards?.length === x.names?.length ? x : null; } catch { return null; } };
+const offer = () => { const x = $('home').hidden ? null : saved(); if (back.hidden !== !x) back.hidden = !x; const t = x ? `Continue with ${x.names.filter((_, p) => !x.levels[p]).join(', ')}` : ''; if (back.textContent !== t) back.textContent = t; };
+back.onclick = () => { const x = saved(); if (x) T.enter(x, Math.max(0, x.levels.findIndex(l => !l))); }; new MutationObserver(offer).observe($('home'), { attributes: true, attributeFilter: ['hidden'] }); offer();
 if (T.S.live && T.S.game?.pass && !location.hash) addEventListener('load', () => { const x = T.S.game; if (x?.pass && !x.done && !self.Net?.on && $('game').hidden) T.enter(x, T.me); }); // refreshed mid-game: straight back to the table
 }
 </script>
@@ -1015,7 +1021,7 @@ $('dlg').addEventListener('change', e => { if (e.target.dataset.lb) { bots[+e.ta
 $('dlg').addEventListener('cancel', e => { if (Net.on && $('game').hidden) e.preventDefault(); });
 $('friends').hidden = false; $('friends').onclick = () => start(); const live = S().live, r = S().room, hash = /^#[A-Za-z]{4}$/.test(location.hash) ? location.hash.slice(1).toUpperCase() : ''; T.home(); if (hash && S().rooms?.[hash] && Date.now() - S().rooms[hash].at < T.DAY) { history.replaceState(null, '', location.pathname); Net.resume(hash); } else {
 if (hash) history.replaceState(null, '', location.pathname);
-if (r && (!hash || hash === r.code) && (r.lobby ? Date.now() - r.at < 36e5 : live && S().game?.online)) Net.resume(); // the page was reloaded mid-game
+if (r && (!hash || hash === r.code) && (r.lobby ? Date.now() - r.at < 36e5 : live && S().game?.online && Date.now() - (S().rooms?.[r.code]?.at || 0) < T.DAY)) Net.resume(); // the page was reloaded mid-game
 else if (hash) start(hash);
 }
 }

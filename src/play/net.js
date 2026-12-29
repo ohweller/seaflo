@@ -141,7 +141,7 @@ $('dlg').addEventListener('change', e => { if (e.target.dataset.lb) { bots[+e.ta
 $('dlg').addEventListener('cancel', e => { if (Net.on && $('game').hidden) e.preventDefault(); });
 $('friends').hidden = false; $('friends').onclick = () => start(); const live = S().live, r = S().room, hash = /^#[A-Za-z]{4}$/.test(location.hash) ? location.hash.slice(1).toUpperCase() : ''; T.home(); if (hash && S().rooms?.[hash] && Date.now() - S().rooms[hash].at < T.DAY) { history.replaceState(null, '', location.pathname); Net.resume(hash); } else {
 if (hash) history.replaceState(null, '', location.pathname);
-if (r && (!hash || hash === r.code) && (r.lobby ? Date.now() - r.at < 36e5 : live && S().game?.online)) Net.resume(); // the page was reloaded mid-game
+if (r && (!hash || hash === r.code) && (r.lobby ? Date.now() - r.at < 36e5 : live && S().game?.online && Date.now() - (S().rooms?.[r.code]?.at || 0) < T.DAY)) Net.resume(); // the page was reloaded mid-game
 else if (hash) start(hash);
 }
 }

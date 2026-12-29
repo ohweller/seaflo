@@ -47,9 +47,10 @@ let V = {}, run = 0, busy = false, ME = 0, queue = [], playing = false, counted 
 const net = () => self.Net?.on ? self.Net : null, mine = p => p === ME, foe = p => $('foes').children[(p - ME + S.game.names.length) % S.game.names.length - 1], seatEl = p => mine(p) ? $('me') : foe(p);
 // // V: what the table shows; run: cancels old animations
 const roomCode = () => S.game?.online && S.room?.code ? `<p class="code">Room code <b>${S.room.code}</b></p>` : '';
-const save = () => { if (S.game?.online && S.room?.code && !S.room.lobby) keep(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
-const DAY = 864e5;
-function keep() { // every player's device remembers its rooms for a day
+const save = () => { if (S.live && S.game?.online && S.room?.code && !S.room.lobby) keep(); if (S.game && !S.game.online && !S.game.pass) S.solo = S.game; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
+const DAY = 3 * 864e5; // how long a room stays on the home screen: three days
+const ago = t => { const m = Math.round((Date.now() - t) / 6e4), h = Math.round(m / 60), d = Math.round(h / 24); return m < 2 ? 'just now' : m < 60 ? `${m} minutes ago` : h < 24 ? h === 1 ? 'an hour ago' : `${h} hours ago` : d === 1 ? 'yesterday' : `${d} days ago`; };
+function keep() { // every player's device remembers its rooms
   const all = S.rooms ||= {}; all[S.room.code] = { x: S.game, at: Date.now() }; for (const [c] of Object.entries(all).sort((p, q) => q[1].at - p[1].at).filter(([, r], i) => i > 5 || Date.now() - r.at > DAY)) delete all[c];
 }
 const hurry = () => S.fast || queue.length > 1; // several moves waiting: catch up
@@ -306,7 +307,7 @@ function home() {
   $('colSum').textContent = `${SCHEMES[S.scheme || 'ocean'][0]} table, ${CARD_THEMES[S.cards || 'sunset'][0].toLowerCase()}`;
   $('cards').innerHTML = Object.entries(CARD_THEMES).map(([k, [nm]]) => { const c = cardColors(k); return `<button data-cards="${k}" aria-label="${nm} cards" aria-pressed="${k === (S.cards || 'sunset')}"><span>${[-2, 1, 4, 8, 12].map(v => `<i style="${c[v]}">${num(v)}</i>`).join('')}</span>${nm}</button>`; }).join('');
   $('sum').textContent = sum(s); const st = S.stats[kindOf({ setup: s, levels: S.bots })];
-  $('levelNote').textContent = (S.bots.every(l => l === S.bots[0]) ? LEVELS[S.bots[0]].note : '') + (st ? ` You've won ${st.w} of ${st.n} at a table like this.` : ''); $('resume').hidden = !S.game || S.game.done || S.game.online; $('rooms').innerHTML = self.Net ? Object.entries(S.rooms || {}).filter(([, r]) => Date.now() - r.at < DAY && !r.x.done).sort((p, q) => q[1].at - p[1].at).map(([c, r]) => `<button data-room="${c}"><b>Back to room ${c}</b><small>Round ${r.x.round} with ${r.x.names.filter((_, p) => r.x.ids?.[p] !== self.Net.me()).join(', ')}</small></button>`).join('') : ''; save();
+  $('levelNote').textContent = (S.bots.every(l => l === S.bots[0]) ? LEVELS[S.bots[0]].note : '') + (st ? ` You've won ${st.w} of ${st.n} at a table like this.` : ''); if (S.game && !S.game.online && !S.game.pass) S.solo = S.game; $('resume').hidden = !S.solo || S.solo.done; $('rooms').innerHTML = self.Net ? Object.entries(S.rooms || {}).filter(([, r]) => Date.now() - r.at < DAY && !r.x.done).sort((p, q) => q[1].at - p[1].at).map(([c, r]) => `<button data-room="${c}"><b>Back to room ${c}</b><small>Round ${r.x.round} with ${r.x.names.filter((_, p) => r.x.ids?.[p] !== self.Net.me()).join(', ')}, ${ago(r.at)}</small></button>`).join('') : ''; save();
 }
 const DO = { close: () => { $('dlg').close(); }, round: newRound, again: () => S.game.online ? net()?.host && deal0({ setup: S.game.setup, names: S.game.names, levels: S.game.levels, ids: S.game.ids, host: S.game.host, e: S.game.e, n: (S.game.n || 0) + 1, online: true }) : newGame(), cover: () => cover(), stand, home,
   charge: () => dialog(`<h2 id="dlgT">Set off the Depth Charge?</h2><p>${(S.game.g.charged[ME] || 0) + 1 < SETUP.charges ? `You\u2019ll have ${SETUP.charges - 1 - (S.game.g.charged[ME] || 0)} left this game.` : 'It\u2019s the only one you have left this game.'} Everyone gets ${SETUP.depth} more turns, then the round ends, hidden cards and all.${SETUP.double ? ' If anyone finishes lower than you, your score doubles.' : ''}</p><button class="main" data-do="close">Not yet</button><button data-do="boom">Yes, set it off</button>`),
@@ -324,7 +325,7 @@ $('home').onclick = e => {
   const b = e.target.closest('button'), d = b?.dataset; if (!d) return; if (d.room) return self.Net.resume(d.room); if (d.scheme) S.scheme = d.scheme; else if (d.cards) S.cards = d.cards; else if (d.drop) { S.botNames = S.bots.map((_, i) => botName(i)); S.bots.splice(+d.drop, 1); S.botNames.splice(+d.drop, 1); } else if (d.add) { S.botNames = S.bots.map((_, i) => botName(i)); S.bots.push(S.bots[S.bots.length - 1]); S.botNames.push(NAMES.slice(1).find(n => !S.botNames.includes(n))); }
   else if (d.knob) S.setup[d.knob] = { true: true, false: false }[d.k] ?? (isNaN(d.k) ? d.k : +d.k); else if (d.twist) S.setup[d.twist] = S.setup[d.twist] ? 0 : TWISTS.find(t => t[0] === d.twist)[3]; else if (d.calm) for (const [k] of TWISTS) S.setup[k] = HOUSE[k]; else if (d.reset) S.setup = { ...S.setup, rows: 4, cols: 6, flips: 4, swaps: 2, set: 3, match: 'both', last: 1, double: true, target: 100 }; else return; home();
 };
-$('start').onclick = newGame; $('resume').onclick = () => { ME = 0; open(); };
+$('start').onclick = newGame; $('resume').onclick = () => { S.game = S.solo; ME = 0; open(); };
 $('home').onchange = e => { const t = e.target; if (t.dataset.name) { const i = +t.dataset.name; (S.botNames ||= [])[i] = tidy(t.value); t.value = botName(i); return save(); } else if (t.dataset.bot) S.bots[+t.dataset.bot] = t.value; else if (t.id === 'target') { t.value = S.setup.target = Math.max(0, Math.min(9999, Math.round(+t.value) || 0)); useSetup(S.setup); $('sum').textContent = sum(S.setup); return save(); } else return; home(); }; $('rules1').onclick = DO.rules; $('tips').onclick = () => { save(); location.href = COACH + '#play'; }; $('learn').onclick = () => { save(); location.href = COACH + '#learn'; };
 $('piles').onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled) return; b.id === 'deck' ? deck() : discard(); };
 $('me').onclick = e => { const b = e.target.closest('button'); if (b && !b.disabled) tap(+b.dataset.i); };
