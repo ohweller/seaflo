@@ -36,7 +36,7 @@ function next(x) { // the person the table is waiting for, if they aren't holdin
 let kept = '';
 setInterval(() => {
   const x = mine(); if (!x || document.hidden) return; const S = T.S, tag = x.key + x.round; if (S.last !== tag) S.last = tag; // these games don't count towards anyone's wins against bots
-  if (kept !== tag + x.v) { kept = tag + x.v; try { localStorage.setItem(GAME, JSON.stringify(x)); } catch { } } // its own copy, so other games don't replace it
+  if (kept !== tag + x.v) { kept = tag + x.v; try { localStorage.setItem(GAME, JSON.stringify({ ...x, at: Date.now() })); } catch { } } // its own copy, so other games don't replace it
   const p = next(x); if (p < 0 || $('dlg').open || $('lb').open) return; const g = x.g, flip = !g.turns && g.boards[p].see.filter(v => v !== HIDDEN).length < Rules.starts(g.extra?.[p]);
   T.dialog(`<h2 id="dlgT">Pass the phone to ${esc(x.names[p])}</h2><p>${flip ? 'Time to flip your starting cards.' : g.ender >= 0 ? `${esc(x.names[g.ender])} went out, so this is ${esc(x.names[p])}\u2019s last turn.` : `It\u2019s ${esc(x.names[p])}\u2019s turn.`}</p><button class="main" data-pass="take">I\u2019m ${esc(x.names[p])}</button>`);
 }, 120);
