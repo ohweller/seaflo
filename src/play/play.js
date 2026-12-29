@@ -270,7 +270,7 @@ function chart() { // everyone's points, turn by turn. tab 0: showing, 1: with h
 function moments() { // a few fun facts about the round
   const x = S.game, g = x.g, t = g.track || [], nm = p => mine(p) ? 'You' : x.names[p], out = []; if (t.length < 3) return '';
   let best = { d: 0 }, worst = { d: 0 }, leads = 0, lead = -1; t.forEach((r, i) => { const low = Math.min(...r.map(c => c[1])), who = r.findIndex(c => c[1] === low); if (lead >= 0 && who !== lead) leads++; lead = who; if (i && i < t.length - 1) r.forEach((c, p) => { const d = t[i - 1][p][1] - c[1]; if (d > best.d) best = { d, p, i }; if (d < worst.d) worst = { d, p, i }; }); });
-  if (best.d) out.push(['Best turn', `${nm(best.p)}, down ${best.d} on turn ${best.i}`]); if (worst.d) out.push(['Ouch', `${nm(worst.p)}, up ${-worst.d} on turn ${worst.i}`]); const top = Math.max(0, ...x.names.map((_, p) => g.sets?.[p] || 0)); if (top) out.push(['Most sets', `${x.names.map((_, p) => p).filter(p => (g.sets[p] || 0) === top).map(nm).join(', ')} with ${top}`]);
+  if (best.d) out.push(['Best turn', `${nm(best.p)}, down ${best.d} on turn ${best.i}`]); if (worst.d) out.push(['Ouch', `${nm(worst.p)}, up ${-worst.d} on turn ${worst.i}`]); const top = Math.max(0, ...x.names.map((_, p) => g.sets?.[p] || 0)); if (top) out.push(['Most sets', `${x.names.map((_, p) => p).filter(p => (g.sets[p] || 0) === top).map(nm).join(' and ')} with ${top}`]);
   const start = t[0].map(c => c[1]), luck = start.indexOf(Math.min(...start)); out.push(['Best deal', `${nm(luck)}, started with ${num(start[luck])}`], ['Lead changes', String(leads)]); return `<dl>${out.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
 }
 async function endRound(my) {
