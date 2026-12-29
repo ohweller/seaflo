@@ -34,7 +34,8 @@ const LEVELS = { // noise = how far, in points, a bot misjudges each option
   hard: { name: 'Hard', noise: 1.2, w: BEST, note: 'Hard bots only get close calls wrong.' },
   expert: { name: 'Expert', noise: 0, w: BEST, note: 'Experts play the best strategy I found, every move.' },
   max: { name: 'Max', noise: 0, w: { ...BEST, count: true }, note: 'Max plays like Expert and also counts every card. It never sees hidden cards.' },
-  master: { name: 'Master', noise: 0, w: { ...BEST, count: true, deep: true }, note: 'The toughest. It learned by playing itself millions of times, and it never sees hidden cards. With fun twists or another board size it plays like Max.' },
+  master: { name: 'Master', noise: 0, w: { ...BEST, count: true, deep: true }, note: 'Very tough. It learned by playing itself millions of times, and it never sees hidden cards. With fun twists or another board size it plays like Max.' },
+  grand: { name: 'Grandmaster', noise: 0, w: { ...BEST, count: true, deep: true, late: true }, note: 'The toughest, most of all one-on-one. It plays like Master, then tries out hundreds of possible endings late in the round. It never sees hidden cards. With fun twists or another board size it plays like Max.' },
 };
 let COLOR = cardColors();
 const num = v => String(v).replace('-', '\u2212'), an = v => (v === 8 || v === 11 ? 'an ' : 'a ') + num(v), pts = n => num(n) + (n === 1 ? ' point' : ' points');
