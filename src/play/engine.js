@@ -193,7 +193,7 @@ class Coach {
 
 // Plays the rest of the current player's turn, calling log(step) as it goes.
 function playTurn(g, noise = 0, log = () => {}, w = BEST) {
-  Rules.begin(g); const p = g.turn, b = g.boards[p], deep = w.deep && typeof Brain !== 'undefined' && Brain.ready && Brain.fits(SETUP), grand = deep && w.late && typeof Late !== 'undefined' && Late.ready, think = () => grand ? new Late.Grand(g) : deep ? new Brain.Deep(g) : new Coach(g, noise, w); let c = think(), card, slot, removed = false, cleared = false;
+  Rules.begin(g); const p = g.turn, b = g.boards[p], deep = w.deep && typeof Brain !== 'undefined' && Brain.ready && Brain.fits(SETUP), grand = deep && w.ahead && typeof Late !== 'undefined' && Late.ready, think = () => grand ? new Late.Grand(g) : deep ? new Brain.Deep(g) : new Coach(g, noise, w); let c = think(), card, slot, removed = false, cleared = false;
   const calm = !noise || Math.random() > noise / 14; // weaker bots forget the twists more often
   if (Rules.mayCharge(g) && calm && c.points + c.mean * c.hiddenN < c.rival - 14) { Rules.charge(g); log({ do: 'charge' }); c = new Coach(g, noise, w); }
   const forced = g.puff;

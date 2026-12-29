@@ -342,7 +342,7 @@ class Coach {
 
 // Plays the rest of the current player's turn, calling log(step) as it goes.
 function playTurn(g, noise = 0, log = () => {}, w = BEST) {
-  Rules.begin(g); const p = g.turn, b = g.boards[p], deep = w.deep && typeof Brain !== 'undefined' && Brain.ready && Brain.fits(SETUP), grand = deep && w.late && typeof Late !== 'undefined' && Late.ready, think = () => grand ? new Late.Grand(g) : deep ? new Brain.Deep(g) : new Coach(g, noise, w); let c = think(), card, slot, removed = false, cleared = false;
+  Rules.begin(g); const p = g.turn, b = g.boards[p], deep = w.deep && typeof Brain !== 'undefined' && Brain.ready && Brain.fits(SETUP), grand = deep && w.ahead && typeof Late !== 'undefined' && Late.ready, think = () => grand ? new Late.Grand(g) : deep ? new Brain.Deep(g) : new Coach(g, noise, w); let c = think(), card, slot, removed = false, cleared = false;
   const calm = !noise || Math.random() > noise / 14; // weaker bots forget the twists more often
   if (Rules.mayCharge(g) && calm && c.points + c.mean * c.hiddenN < c.rival - 14) { Rules.charge(g); log({ do: 'charge' }); c = new Coach(g, noise, w); }
   const forced = g.puff;
@@ -526,7 +526,7 @@ const LEVELS = { // noise = how far, in points, a bot misjudges each option
   expert: { name: 'Expert', noise: 0, w: BEST, note: 'Experts play the best strategy I found, every move.' },
   max: { name: 'Max', noise: 0, w: { ...BEST, count: true }, note: 'Max plays like Expert and also counts every card. It never sees hidden cards.' },
   master: { name: 'Master', noise: 0, w: { ...BEST, count: true, deep: true }, note: 'Very tough. It learned by playing itself millions of times, and it never sees hidden cards. With fun twists or another board size it plays like Max.' },
-  grand: { name: 'Grandmaster', noise: 0, w: { ...BEST, count: true, deep: true, late: true }, note: 'The toughest, most of all one-on-one. It plays like Master, then tries out hundreds of possible endings late in the round. It never sees hidden cards. With fun twists or another board size it plays like Max.' },
+  grand: { name: 'Grandmaster', noise: 0, w: { ...BEST, count: true, deep: true, ahead: true }, note: 'The toughest, most of all one-on-one. It plays like Master, then tries out hundreds of possible endings late in the round. It never sees hidden cards. With fun twists or another board size it plays like Max.' },
 };
 let COLOR = cardColors();
 const num = v => String(v).replace('-', '\u2212'), an = v => (v === 8 || v === 11 ? 'an ' : 'a ') + num(v), pts = n => num(n) + (n === 1 ? ' point' : ' points');
@@ -912,7 +912,7 @@ const clean = s => String(s || '').replace(/[^\p{L}\p{N} .'-]/gu, '').replace(/'
 let peer = null, conns = [], host = null, room = null, lobby = [], code = '', beat = 0, lock = null, note = '', bots = []; // the level of each bot in my room
 const me = () => { let i = null; try { i = localStorage.getItem('lowbehold-me') || Math.random().toString(36).slice(2); localStorage.setItem('lowbehold-me', i); } catch {} return i || (self._me ||= Math.random().toString(36).slice(2)); };
 const myName = () => { try { return clean(localStorage.getItem('lowbehold-name')); } catch { return ''; } }, setName = n => { try { localStorage.setItem('lowbehold-name', n); } catch {} };
-const BUILD = 29975347; let hostB; // which version each phone runs, so an old page can be told to refresh
+const BUILD = 29975389; let hostB; // which version each phone runs, so an old page can be told to refresh
 const put = (c, m) => { try { if (c?.open) c.send(JSON.stringify(m.t === 'hi' || m.t === 'lobby' || m.t === 'start' ? { ...m, b: BUILD } : m)); } catch {} }, all = (m, but) => conns.forEach(c => c !== but && put(c, m));
 const read = raw => { try { const m = typeof raw === 'string' && raw.length < 2e5 && !/[<>&]|\\u00(3c|3e|26)/i.test(raw) ? JSON.parse(raw) : null; return m && typeof m === 'object' ? m : null; } catch { return null; } }; // friends' data is never trusted as page code
 const list = (v, n, f = Number.isFinite) => Array.isArray(v) && (n === undefined || v.length === n) && v.every(f), whole = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
