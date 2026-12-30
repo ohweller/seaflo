@@ -143,7 +143,7 @@ dialog ol,dialog ul{padding-left:20px;margin:0 0 12px;display:grid;gap:6px}
 #foes[data-n="4"] .seat{display:grid;grid-template:auto 1fr/1fr 1fr;gap:2px 6px}#foes[data-n="4"] :is(p,em){margin:0}#foes[data-n="4"] em{display:grid;align-content:start;font-size:clamp(11px,3.4vw,15px)}#foes[data-n="4"] em b{font-size:clamp(14px,4.3vw,17px)}#foes[data-n="4"] .board{grid-area:1/2/3/3}
 #foes:is([data-n="5"],[data-n="6"],[data-n="7"]) .seat{padding:4px 4px 5px}#foes:is([data-n="5"],[data-n="6"],[data-n="7"]) em{font-size:clamp(11px,3.35vw,15px)!important;line-height:1.1}#foes:is([data-n="5"],[data-n="6"],[data-n="7"]) em b{font-size:clamp(14px,4.1vw,17px)}#foes:is([data-n="5"],[data-n="6"],[data-n="7"]) .board .c{font-size:max(11px,62cqw/var(--c,6))}
 #game:has(#foes:is([data-n="5"],[data-n="6"],[data-n="7"])){gap:5px;padding-bottom:8px}#foes:is([data-n="5"],[data-n="6"],[data-n="7"])~:is(#piles,#hand,#totals){margin-top:3px}#foes:is([data-n="5"],[data-n="6"],[data-n="7"])~#msg{margin-top:0}#last{padding-block:4px 5px}}
-@media(max-width:359px){.pile{font-size:14px}#piles{gap:8px}#foes[data-n]:is([data-n="4"],[data-n="5"],[data-n="6"],[data-n="7"]) .board .c{font-size:10px}}
+@media(max-width:359px){#foes[data-n]:is([data-n="4"],[data-n="5"],[data-n="6"],[data-n="7"]) .board .c{font-size:10px}}
 @media(min-width:900px){#msg b{font-size:28px}#msg span{font-size:18px;white-space:normal}}
 /* a phone on its side: piles and message, my board, everyone else */
 @media(orientation:landscape) and (max-height:500px){
